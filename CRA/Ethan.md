@@ -157,7 +157,7 @@ Objectifs S+1 (Semaine 8)
 
 
 
-Semaine 8 (du 23/11 au 29/11/2026)
+## Semaine 8 (du 23/11 au 29/11/2026)
 Temps total travaillé : 4h
 
 Synthese

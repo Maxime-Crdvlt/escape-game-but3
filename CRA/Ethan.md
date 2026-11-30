@@ -155,3 +155,24 @@ Objectifs S+1 (Semaine 8)
 - Poursuivre l'intégration physique des composants dans la boîte de transport.
 - Continuer le développement des épreuves suivantes et les tests avec l'équipe.
 
+
+
+Semaine 8 (du 23/11 au 29/11/2026)
+Temps total travaillé : 4h
+
+Synthese
+Cette semaine, à cause des blocus étudiants, je n'ai pas pu aller à l'IUT pour remettre les composants électroniques à Tanim. Du coup, on a continué de faire des appels sur Discord pour travailler ensemble à distance sur les améliorations du jeu. On a aussi suivi les conseils donnés par la prof la semaine dernière : comme notre projet porte sur le thème de la protection des données, elle nous avait conseillé d'aller nous renseigner sur des sites axés dessus comme la CNIL. On a donc fait ces recherches pour voir quelles notions et quels éléments intégrer dans notre escape game.
+
+Detail des activites
+| Categorie | Description de la tache / Lien ticket | Temps (h) | Statut |
+| :--- | :--- | :--- | :--- |
+| Travail d'equipe | Appels Discord en groupe pour continuer les améliorations du projet à distance | 2.0 | Terminé |
+| Recherche / Droit | Consultation des ressources et du site de la CNIL sur la protection des données pour enrichir le jeu | 2.0 | Terminé |
+
+Difficultes et Solutions
+- Probleme : Impossibilité de se rendre sur place à cause des blocus étudiants, bloquant la remise des composants matériels à Tanim.
+- Solution : Maintien de la dynamique de groupe via des sessions de travail sur Discord pour avancer sur le code, la conception et les recherches documentaires.
+
+Objectifs S+1 (Semaine 9)
+- Remettre enfin les composants électroniques à Tanim dès que l'accès est possible pour avancer sur le montage dans la boîte.
+- Intégrer les nouvelles idées et notions issues des recherches sur la CNIL directement dans les épreuves ou le scénario du jeu.

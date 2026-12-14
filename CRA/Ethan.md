@@ -176,3 +176,46 @@ Difficultes et Solutions
 Objectifs S+1 (Semaine 9)
 - Remettre enfin les composants électroniques à Tanim dès que l'accès est possible pour avancer sur le montage dans la boîte.
 - Intégrer les nouvelles idées et notions issues des recherches sur la CNIL directement dans les épreuves ou le scénario du jeu.
+
+## Semaine 9 (du 30/11 au 06/12/2026)
+Focus de la semaine : Petites avancées malgré les blocus et difficultés de travail en groupe
+Temps total travaillé : 2.5h
+
+Synthese
+Cette semaine, j'ai un peu avancé sur le projet mais pas trop. À cause des blocus, c'est vraiment trop dur de se voir et de travailler ensemble normalement avec l'équipe. J'ai quand même fait ce que je pouvais de mon côté pour garder un minimum d'avancée.
+
+Detail des activites
+| Categorie | Description de la tache / Lien ticket | Temps (h) | Statut |
+| :--- | :--- | :--- | :--- |
+| Developpement & Ajustements | Petites avancées et vérifications sur le projet à distance | 1.5 | En cours |
+| Coordination | Échanges rapides avec l'équipe malgré les contraintes de blocus | 1.0 | En cours |
+
+Difficultes et Solutions
+- Probleme : Les blocus rendent les rencontres en présentiel très difficiles et ralentissent le rythme de travail en groupe.
+- Solution : Garder le contact à distance et avancer par petites étapes quand c'est possible.
+
+Objectifs S+1 (Semaine 10)
+- Continuer d'avancer un peu sur le projet malgré le contexte des blocus.
+- Essayer de retrouver un peu plus de rythme avec l'équipe dès que la situation le permet.
+
+## Semaine 10 (du 07/12 au 13/12/2026)
+Focus de la semaine : Légères avancées sur le projet dans un contexte toujours bloqué
+Temps total travaillé : 2.5h
+
+Synthese
+Cette semaine encore, j'ai un peu avancé mais pas trop. Les blocus compliquent toujours beaucoup le fait de se voir et de travailler ensemble sur le projet, donc on avance au ralenti. J'ai poursuivi quelques petites tâches de mon côté en attendant de pouvoir bosser plus librement avec le groupe.
+
+Detail des activites
+| Categorie | Description de la tache / Lien ticket | Temps (h) | Statut |
+| :--- | :--- | :--- | :--- |
+| Developpement & Ajustements | Petites avancées et suivi du projet malgré le contexte compliqué | 1.5 | En cours |
+| Coordination | Points ponctuels avec l'équipe pour rester aligné | 1.0 | En cours |
+
+Difficultes et Solutions
+- Probleme : Toujours très difficile de se réunir et de travailler ensemble à cause des blocus.
+- Solution : Avancer à son rythme sur des tâches accessibles et préparer la reprise du montage/intégration dès que possible.
+
+Objectifs S+1 (Semaine 11)
+- Poursuivre le travail sur le projet et la mise en boîte / intégration dès que les conditions le permettent.
+- Reprendre un rythme de travail plus régulier avec l'équipe.
+- essayer de ce voir malgré les blocus et les vacances de Noël qui arrive 

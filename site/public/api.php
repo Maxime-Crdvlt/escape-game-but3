@@ -36,6 +36,7 @@ function etat(): array
         'restant' => game_restant(), 'nb_mails' => $step >= S_2FA ? $nbMails : 0,
         'serveurs' => $step >= S_SERVEURS ? ordre_redemarrage() : game_serveurs_redemarres(),
         'indices' => (int) state_get('indices', '0'),
+        'indices_offerts' => (int) state_get('indices_offerts', '0'),
         'coffre' => state_get('coffre', 'FERME'),
         'usb' => detecter_cle_usb(),
         'duree' => game_duree(), 'pause' => game_en_pause(), 'video' => video_info(game_video_due()),
@@ -145,6 +146,13 @@ if (isset($in['action'])) {
             if ($step < S_IP) refuse('Module réseau verrouillé.');
             $sortie = reseau_cli((string) ($in['hote'] ?? ''), (string) ($in['ligne'] ?? ''));
             echo json_encode(['sortie' => $sortie] + etat(), JSON_UNESCAPED_UNICODE);
+            break;
+
+        case 'robot':   // mission bonus : la page rappelle tant que la fenêtre est ouverte
+            if (!empty($in['quitter'])) { robot_quitter(); echo json_encode(['ok' => true]); break; }
+            robot_present();
+            if (isset($in['sens'])) robot_deplacer((string) $in['sens']);
+            echo json_encode(robot_vue(), JSON_UNESCAPED_UNICODE);
             break;
 
         case 'baie':   // l'application Baie serveurs
@@ -320,7 +328,7 @@ switch ($cmd) {
     case 'indice':
         $h = game_hint();
         if ($h['texte'] === null) reply("Plus d'indice pour cet objectif : vous avez tout ce qu'il faut.", 'error-msg');
-        reply("INDICE {$h['niveau']}/{$h['total']} (+" . COUT_INDICE . " % de fuite)\n> {$h['texte']}", 'sys-msg');
+        reply("INDICE {$h['niveau']}/{$h['total']} (" . ($h['offert'] ? 'gratuit, merci le robot' : '+' . COUT_INDICE . ' % de fuite') . ")\n> {$h['texte']}", 'sys-msg');
 
     case 'ls':
         reply("notes.txt\nrapport_t3.pdf\nurgence.sh");

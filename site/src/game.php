@@ -6,6 +6,7 @@
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/mqtt_lite.php';
 require_once __DIR__ . '/scenario.php';
+require_once __DIR__ . '/robot.php';
 
 const DUREE_PARTIE = 1800;                 // 30 min : la jauge monte seule jusqu'à 100 %
 const DUREE_COURTE = 900;                  // formule Découverte (JPO) : 15 min
@@ -29,6 +30,7 @@ define('TOPIC_JAUGE',  "$prefixe/jauge");        // 0 à 100
 define('TOPIC_MSG',    "$prefixe/msg");          // texte à afficher sur la 1re ligne de l'écran (vide = texte par défaut)
 define('TOPIC_BOUTON', "$prefixe/bouton/");      // + nom du bouton, envoyé par la carte
 define('TOPIC_COFFRE', "$prefixe/coffre");       // OUVERT / FERME, commande le servomoteur
+define('TOPIC_ROBOT',  "$prefixe/robot");        // "signal,numéro,événement" ou OFF (mission bonus)
 define('TOPIC_CARTE',  "$prefixe/carte/etat");   // en-ligne / hors-ligne, envoyé par la carte
 define('TOPIC_PONT',   "$prefixe/pont/etat");    // en-ligne / hors-ligne, envoyé par le pont
 unset($prefixe);
@@ -245,7 +247,7 @@ function game_reset(string $source = 'terminal'): void
     if (game_step() >= S_LOGIN) { if (state_get('fin') === null) state_set('fin', time()); game_archiver('abandon'); }
     $cles = ['step', 'penalty', 'start', 'fin', 'frozen', 'defaite_notee', 'rab', 'indices', 'seq', 'tel_essais', 'tel_bloque',
              'tel_deverrouille', 'ordre', 'etapes', 'erreurs', 'archive', 'baie_journal', 'coffre', 'usb_forcee',
-             'videos_vues', 'pause_debut', 'pause_total', 'message_gm', 'codes', 'mode', 'choix_mode'];
+             'videos_vues', 'pause_debut', 'pause_total', 'message_gm', 'codes', 'mode', 'choix_mode', 'robot', 'robot_vu', 'indices_offerts'];
     for ($i = 0; $i <= S_SCRIPT; $i++) $cles[] = "hint_$i";
     state_del(...$cles);
     event_add('reset', "source : {$source}");
@@ -300,8 +302,14 @@ function game_hint(): array
     if ($niv >= count($liste)) return ['texte' => null, 'niveau' => $niv, 'total' => count($liste)];
     state_set("hint_$step", $niv + 1);
     state_set('indices', (int) state_get('indices', '0') + 1);
-    game_penalty(COUT_INDICE, 'indice ' . ($niv + 1) . '/' . count($liste), false);
-    return ['texte' => $liste[$niv], 'niveau' => $niv + 1, 'total' => count($liste)];
+    $offerts = (int) state_get('indices_offerts', '0');   // gagnés avec le robot des gaines
+    if ($offerts > 0) {
+        state_set('indices_offerts', $offerts - 1);
+        event_add('indice', 'indice ' . ($niv + 1) . '/' . count($liste) . ' offert');
+    } else {
+        game_penalty(COUT_INDICE, 'indice ' . ($niv + 1) . '/' . count($liste), false);
+    }
+    return ['texte' => $liste[$niv], 'niveau' => $niv + 1, 'total' => count($liste), 'offert' => $offerts > 0];
 }
 
 /* ---- Redémarrage des serveurs (boutons physiques) ---- */
@@ -375,6 +383,7 @@ function game_button(string $name): string
 {
     $phase = game_phase();
     $step = game_step();
+    if (isset(ROBOT_BOUTONS[$name]) && robot_pilote()) return 'robot : ' . robot_deplacer(ROBOT_BOUTONS[$name]);   // fenêtre du robot ouverte
     event_add('bouton', "{$name} (phase : {$phase})");
 
     if ($name === 'arret' && $phase === 'alarme') {
@@ -582,7 +591,9 @@ function game_outputs(): array
     $phase = game_phase();
     $msg = '';
     if ($phase === 'jeu' && game_step() === S_PIVOT) $msg = 'Serveurs ' . count(game_serveurs_redemarres()) . '/4';
+    if (robot_pilote()) $msg = robot_lcd();
     return [
+        TOPIC_ROBOT  => robot_sorties(),
         TOPIC_ALARME => in_array($phase, ['alarme', 'defaite'], true) && !game_en_pause() ? 'ON' : 'OFF',   // sirène coupée pendant une vidéo
         TOPIC_ETAT   => $phase,
         TOPIC_JAUGE  => (string) game_leak(),

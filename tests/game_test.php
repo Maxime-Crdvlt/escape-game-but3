@@ -311,6 +311,55 @@ check('le Game Master peut les figer', codes() === CODES_REFERENCE);
 state_del('option_codes', 'codes', 'option_mode');
 putenv('LERNA_CODES=fixes');
 
+/* ---- Robot des gaines (mission bonus) ---- */
+function robot_chemin(array $de, array $vers): array {
+    $dist = robot_distances($vers);
+    $pas = [];
+    [$x, $y] = $de;
+    while ([$x, $y] !== $vers) {
+        foreach (ROBOT_SENS as $sens => [$dx, $dy]) {
+            $n = ($x + $dx) . ',' . ($y + $dy);
+            if (isset($dist[$n]) && $dist[$n] < $dist["$x,$y"]) { $pas[] = $sens; $x += $dx; $y += $dy; break; }
+        }
+    }
+    return $pas;
+}
+$gaines = 0;
+foreach (ROBOT_PLAN as $ligne) $gaines += strlen($ligne) - substr_count($ligne, '#');
+check('plan : lignes de même longueur', count(array_unique(array_map('strlen', ROBOT_PLAN))) === 1);
+check('toutes les gaines sont reliées au départ', count(robot_distances(robot_depart())) === $gaines, count(robot_distances(robot_depart())) . " / $gaines");
+check('assez de cachettes pour les objets', count(robot_cachettes()) >= count(ROBOT_OBJETS), (string) count(robot_cachettes()));
+game_reset('test');
+state_set('option_mode', 'normal');
+check('robot indisponible avant la connexion', robot_indisponible() !== null);
+game_login(); game_unlock(S_2FA);
+check('fenêtre fermée : les boutons ne pilotent pas le robot', game_button('serveur4') === 'ignore' && game_outputs()[TOPIC_ROBOT] === 'OFF');
+robot_present();
+check('un mur arrête le robot', game_button('serveur1') === 'robot : mur' && robot_etat()['y'] === 1);
+check('bouton 4 : le robot avance à droite', game_button('serveur4') === 'robot : avance' && robot_etat()['x'] === 2);
+$s = game_outputs();
+check('la carte reçoit le signal et l\'écran l\'affiche', (bool) preg_match('/^\d+,\d+,D$/', $s[TOPIC_ROBOT]) && str_starts_with($s[TOPIC_MSG], 'Signal ') && strlen($s[TOPIC_MSG]) === 16, json_encode($s));
+$vue = robot_vue();
+check('la page ne reçoit que les cases éclairées', count($vue['vues']) <= 25 && !array_key_exists('objets', $vue));
+$penalite = (int) state_get('penalty', '0');
+foreach (robot_etat()['objets'] as $objet) {
+    $e = robot_etat();
+    robot_present();
+    foreach (robot_chemin([$e['x'], $e['y']], $objet) as $sens) robot_deplacer($sens);
+}
+check('les 3 objets peuvent être retrouvés', count(robot_vue()['trouves']) === 3 && robot_signal(robot_etat()) === 0, json_encode(robot_etat()));
+check('3 indices offerts', (int) state_get('indices_offerts', '0') === 3);
+check('plus rien à chercher', robot_deplacer('haut') === 'fini');
+$h = game_hint();
+check('un indice offert ne coûte rien', $h['offert'] === true && (int) state_get('penalty', '0') === $penalite && (int) state_get('indices_offerts', '0') === 2, json_encode($h));
+state_set('indices_offerts', '0');
+$h = game_hint();
+check('sans indice offert, il coûte 5 %', $h['offert'] === false && (int) state_get('penalty', '0') === $penalite + COUT_INDICE);
+game_unlock(S_PIVOT);
+check('pendant le redémarrage, les boutons vont à la baie', robot_indisponible() !== null && !str_starts_with(game_button('serveur1'), 'robot'));
+game_reset('test');
+check('la nouvelle partie remet le robot à zéro', state_get('robot') === null && state_get('indices_offerts') === null);
+
 /* ---- Journal ---- */
 check('journal rempli', count(events_last(100)) > 10);
 check('le journal est limité à 500 lignes', (function () { for ($i = 0; $i < 520; $i++) event_add('bruit'); return count(events_last(1000)) <= 500; })());

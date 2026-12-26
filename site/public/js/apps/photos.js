@@ -37,12 +37,12 @@ const SCENES = {
     <g font-size="12" ${POLICE_MARQUEUR} fill="#33290a"><text x="200" y="106">Superviseur d'urgence ?</text><text x="200" y="128">= le droit</text><text x="200" y="148" font-weight="bold">URGENCE_PHYSIQUE</text>
     <text x="200" y="172">ET le bon service :</text><text x="200" y="192" font-weight="bold">ZERO-JOUR</text><text x="200" y="210">(pas la Direction !)</text></g></g></svg>`,
 
-  gateau: () => `<svg viewBox="0 0 400 260" xmlns="http://www.w3.org/2000/svg">
+  gateau: (p) => `<svg viewBox="0 0 400 260" xmlns="http://www.w3.org/2000/svg">
     <rect width="400" height="260" fill="#fce4ec"/><ellipse cx="200" cy="205" rx="150" ry="22" fill="#f8bbd0"/>
     <rect x="95" y="120" width="210" height="78" rx="8" fill="#8d5a3b"/><rect x="95" y="106" width="210" height="34" rx="14" fill="#fff3e0"/>
     <g fill="#ffb300"><rect x="140" y="72" width="8" height="36"/><rect x="196" y="66" width="8" height="42"/><rect x="252" y="72" width="8" height="36"/></g>
     <g fill="#ff7043"><ellipse cx="144" cy="64" rx="6" ry="9"/><ellipse cx="200" cy="58" rx="6" ry="9"/><ellipse cx="256" cy="64" rx="6" ry="9"/></g>
-    <text x="200" y="168" font-size="22" text-anchor="middle" fill="#fff8e1" ${POLICE_MARQUEUR} font-weight="bold">07/12</text>
+    <text x="200" y="168" font-size="22" text-anchor="middle" fill="#fff8e1" ${POLICE_MARQUEUR} font-weight="bold">${p.marque}</text>
     <text x="200" y="40" font-size="20" text-anchor="middle" fill="#ad1457" ${POLICE_MARQUEUR}>Joyeux anniversaire Adrien !</text>
     <text x="200" y="246" font-size="11" text-anchor="middle" fill="#880e4f" font-family="Segoe UI,sans-serif">cafétéria · 15 h</text></svg>`,
 
@@ -64,7 +64,7 @@ function dessinerGalerie() {
   g.innerHTML = '';
   for (const p of PHOTOS) {
     const c = el('div', 'photo');
-    c.innerHTML = (SCENES[p.id] ? SCENES[p.id]() : '');
+    c.innerHTML = photoImage(p);
     const leg = el('div', 'leg', p.titre); leg.appendChild(el('span', '', p.date));
     c.appendChild(leg);
     c.onclick = () => photoOuvrir(p);
@@ -72,11 +72,16 @@ function dessinerGalerie() {
   }
 }
 
+function photoImage(p) {
+  if (p.image) return `<img src="${p.image}" alt="">`;   // vraie photo (public/photos/)
+  return SCENES[p.id] ? SCENES[p.id](p) : '';
+}
+
 function photoOuvrir(p) {
   const v = $('photos-vue');
   v.innerHTML = '';
   const b = el('button', '', '← Retour'); b.onclick = photoRetour;
-  const w = el('div'); w.style.cssText = 'width:100%; display:flex; justify-content:center'; w.innerHTML = SCENES[p.id]();
+  const w = el('div'); w.style.cssText = 'width:100%; display:flex; justify-content:center'; w.innerHTML = photoImage(p);
   const leg = el('div', 'leg', p.titre); leg.appendChild(el('div', '', p.date));
   v.append(b, w, leg);
   v.style.display = 'flex'; $('photos-grille').style.display = 'none';

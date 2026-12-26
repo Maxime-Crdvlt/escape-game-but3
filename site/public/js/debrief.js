@@ -22,7 +22,26 @@ function ajouterDebrief(boite, d) {
   };
   bLecons.onclick = () => montrer(lecons);
   bAvis.onclick = () => montrer(avis);
+  if (d.phase === 'victoire') boite.appendChild(formulaireEquipe());
   boite.append(boutons, lecons, avis);
+}
+
+function formulaireEquipe() {
+  const f = el('form', 'debrief-equipe');
+  const nom = el('input'); nom.type = 'text'; nom.maxLength = 30; nom.placeholder = 'Nom de votre équipe';
+  const ok = el('button', '', 'Entrer au palmarès'); ok.type = 'submit';
+  const retour = el('div', 'retour');
+  f.append(nom, ok, retour);
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const r = await action('equipe', { nom: nom.value });
+      if (r.erreur) { retour.textContent = r.erreur; return; }
+      retour.textContent = 'Votre équipe est au palmarès (visible sur l\'écran d\'équipe).';
+      nom.disabled = ok.disabled = true;
+    } catch (err) { retour.textContent = 'Serveur injoignable, réessayez.'; }
+  };
+  return f;
 }
 
 function formulaireAvis(epreuves) {

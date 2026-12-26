@@ -3,8 +3,8 @@
 
 let navUrl = 'intranet.dgsi.local', navHistorique = [];
 const ANNUAIRE = [
-  ['A. KOVAC', 'ZERO-JOUR', 'Superviseur de la cellule', '4117'], ['K. DIALLO', 'ZERO-JOUR', 'Analyste', '8891'], ['M. LEFEBVRE', 'IT_SUPPORT', 'Support systèmes', '2199'],
-  ['R. GOMEZ', 'SECURITE_PHY', 'Sécurité physique', '6710'], ['E. BLANC', 'AUDIT_INTERNE', 'Auditeur', '9954'], ['L. MARTIN', 'ARCHIVES', 'Archiviste', '5002'],
+  ['A. KOVAC', 'ZERO-JOUR', 'Superviseur de la cellule', 'superviseur'], ['K. DIALLO', 'ZERO-JOUR', 'Analyste', '8891'], ['M. LEFEBVRE', 'IT_SUPPORT', 'Support systèmes', '2199'],
+  ['R. GOMEZ', 'SECURITE_PHY', 'Sécurité physique', '6710'], ['E. BLANC', 'AUDIT_INTERNE', 'Auditeur', '9954'], ['L. MARTIN', 'ARCHIVES', 'Archiviste', 'suspect'],
   ['C. MOREAU', 'DIRECTION', 'Directrice', '3588'], ['J. DUPONT', 'RESSOURCES_HUM', 'Gestionnaire RH', '1042'],
 ];
 
@@ -76,7 +76,7 @@ function navMaj() {
   } else if (chemin === '/annuaire') {
     const c = entete('Annuaire du personnel', 'DGSI');
     const t = el('table'); const h = el('tr'); for (const x of ['Nom', 'Service', 'Fonction', 'Matricule']) h.appendChild(el('th', '', x)); t.appendChild(h);
-    for (const l of ANNUAIRE) { const r = el('tr'); for (const x of l) r.appendChild(el('td', '', x)); t.appendChild(r); }
+    for (const l of ANNUAIRE) { const r = el('tr'); for (const x of l) r.appendChild(el('td', '', String(annuaireIds[x] ?? x))); t.appendChild(r); }   // deux matricules viennent du serveur
     c.appendChild(t);
   } else {
     const c = entete('Page introuvable', '404');

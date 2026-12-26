@@ -2,6 +2,7 @@
    Application du bureau. Utilise les outils de app.js (el, svg, action, toast, creerFenetre, S, appliquerEtat...). */
 
 let DOCS = [], PHOTOS = [], docsConnus = null;
+let annuaireIds = { superviseur: '····', suspect: '····' };   // ces deux identifiants changent d'une partie à l'autre
 let docDossier = 'Documentation', docSel = null;
 const DOSSIERS = [['Documentation', 'dossier'], ['Rapports', 'dossier'], ['Mes documents', 'dossier'], ['Corbeille', 'corbeille']];
 const CHEMINS = { 'Documentation': 'Documents\\Documentation', 'Rapports': 'Documents\\Rapports', 'Mes documents': 'Documents\\Perso', 'Corbeille': 'Corbeille' };
@@ -18,6 +19,7 @@ async function chargerDocuments(notifier) {
     if (np.length) toast('Nouvelle photo', np.map(x => x.titre).join(', ') + '\n(application Photos)', 'ok');
   }
   DOCS = d.documents; PHOTOS = d.photos; docsConnus = ids;
+  if (d.annuaire) annuaireIds = d.annuaire;
   dessinerExplorateur(); dessinerGalerie();
   if (typeof navMaj === 'function') navMaj();
 }

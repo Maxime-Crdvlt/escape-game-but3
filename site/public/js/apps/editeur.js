@@ -25,7 +25,7 @@ async function chargerEditeur() {
     ligne.split(/\{(\d+)\}/).forEach((morceau, k) => {
       if (k % 2 === 1) {
         const inp = el('input', 'trou'); inp.type = 'text'; inp.spellcheck = false; inp.autocomplete = 'off';
-        inp.size = 6; inp.dataset.n = morceau; inp.placeholder = '(' + morceau + ')'; inp.onfocus = () => { edDernier = inp; };
+        inp.size = 6; inp.dataset.n = morceau; inp.placeholder = '(' + morceau + ')'; inp.onfocus = () => { if (!inp.readOnly) edDernier = inp; };
         inp.onkeydown = e => { if (e.key === 'Enter') testerScript(); };
         edChamps[Number(morceau) - 1] = inp; l.appendChild(inp);
       } else {
@@ -36,6 +36,10 @@ async function chargerEditeur() {
     });
     code.appendChild(l);
   });
+  for (const [n, valeur] of Object.entries(d.donnes || {})) {
+    const c = edChamps[n - 1];
+    c.value = valeur; c.readOnly = true; c.classList.add('ok'); c.title = 'Rempli par l\'équipe de Riad (mode court)';
+  }
   for (const mot of d.banque) {
     const b = el('button', '', mot);
     b.onclick = () => {

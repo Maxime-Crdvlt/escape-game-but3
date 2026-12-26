@@ -42,6 +42,11 @@ function ok(array $r): bool { return ($r['status'] ?? '') === 'success-msg'; }
 echo "Test de la partie complète sur $racine\n";
 $dernierId = (int) (lire("$racine/gm.php?historique=1")['parties'][0]['id'] ?? 0);
 
+/* On joue d'abord avec les réponses fixes et la durée normale ; les réglages du Game Master sont remis à la fin. */
+call('reset');
+$reglages = lire("$racine/gm.php")['options'];
+gm('options', ['codes' => 'fixes', 'mode' => 'normal']);
+
 echo "\n-- Départ --\n";
 $r = call('reset');
 check('reset de départ', ($r['reset'] ?? false) === true);
@@ -247,6 +252,43 @@ $csv = (string) file_get_contents("$racine/gm.php?export=avis");
 check('sans code : pas d\'export des avis', !str_contains($csv, 'plaisir_1a5'), substr($csv, 0, 80));
 $r = post("$racine/gm.php", ['action' => 'message', 'texte' => 'pirate', 'pin' => 'faux']);
 check('sans code : pas de message aux joueurs', isset($r['error']), json_encode($r));
+
+echo "\n-- Mode court avec codes variables --\n";
+call('reset');
+gm('options', ['codes' => 'variables', 'mode' => 'court']);
+$r = call('login max2018');
+check('mode court : 15 min au chrono', ($r['mode'] ?? '') === 'court' && $r['restant'] > 890 && $r['restant'] <= 900, json_encode([$r['mode'] ?? null, $r['restant']]));
+$g = lire("$racine/gm.php");
+$codes = $g['reponses'];
+$t = tel((string) $codes['PIN du téléphone']);
+check('le téléphone s\'ouvre avec le PIN de la partie', ($t['ok'] ?? false) === true, json_encode($t));
+call('2fa ' . ($t['code'] ?? ''));
+$r = gm('options', ['mode' => 'normal']);
+check('réglages refusés pendant une partie', isset($r['error']), json_encode($r));
+$r = call('show logs');
+check('le journal montre l\'IP de la partie', str_contains($r['message'], $codes['IP du pirate']), $r['message']);
+$r = call('cibler ' . $codes['IP du pirate']);
+check('IP bloquée : le relais est sauté', $r['step'] === S_PIVOT, json_encode([$r['step'], $r['message']]));
+foreach (lire("$racine/gm.php")['ordre'] as $s) $r = gm('bouton', ['nom' => 'serveur' . $s['bouton']]);
+check('serveurs redémarrés : les questions SQL sont sautées', $r['step'] === S_AUTH, (string) $r['step']);
+$r = act('coffre_injecter', ['fichier' => 'urgence.sh']);
+check('pas d\'injection tant que le coffre n\'a pas reçu le code', isset($r['erreur']), json_encode($r));
+$r = act('coffre_code', ['code' => (string) $codes['ID superviseur et coffre']]);
+check('le code de la partie ouvre le coffre', ($r['ok'] ?? false) === true && $r['coffre'] === 'OUVERT', json_encode($r));
+gm('usb');
+$r = act('coffre_injecter', ['fichier' => 'urgence.sh']);
+check('clé simulée : alarme', ($r['step'] ?? 0) === S_ALARME, json_encode($r));
+$r = act('script');
+check('6 trous déjà remplis', count((array) $r['donnes']) === 6, json_encode($r['donnes']));
+$r = act('script_verifier', ['reponses' => [(string) $codes['ID superviseur et coffre'], (string) $codes['Port du relais'], '==', 'False', '!=', '0', 'for', 'and', 'kill', '+', '>=', 'OFF']]);
+check('script réparé avec les réponses de la partie', ($r['ok'] ?? false) === true, json_encode($r['trous'] ?? $r));
+$r = gm('bouton', ['nom' => 'arret']);
+check('victoire en mode court', $r['phase'] === 'victoire', $r['phase']);
+$r = act('equipe', ['nom' => 'Equipe de test']);
+check('nom d\'équipe enregistré et au palmarès', ($r['ok'] ?? false) === true && in_array('Equipe de test', array_column($r['palmares'] ?? [], 'equipe'), true), json_encode($r));
+gm('usb');
+call('reset');
+gm('options', $reglages);
 
 echo "\n-- Divers --\n";
 $r = call('reset');

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Game Master - L.E.R.N.A.</title>
+<link rel="icon" href="img/logo-zerojour.svg">
 <style>
   :root { --bg:#0b0f14; --card:#131a22; --line:#243040; --txt:#d8e2ee; --dim:#7f8fa3; --ok:#2fd36b; --warn:#ffb020; --bad:#ff4d4d; --blue:#4da3ff; }
   * { box-sizing:border-box; }
@@ -67,6 +68,21 @@
     </div>
   </div>
 
+  <div class="cols">
+    <div class="card">
+      <div class="label">Réglages (avant une partie)</div>
+      <div class="actions" style="margin-top:8px">
+        <label>Durée <select id="opt-mode"><option value="normal">30 min, 10 objectifs</option><option value="court">15 min, mode court (JPO)</option></select></label>
+        <label>Réponses <select id="opt-codes"><option value="variables">changent à chaque partie</option><option value="fixes">toujours les mêmes</option></select></label>
+      </div>
+      <div class="petit" style="margin-top:6px">Le mode court résout tout seul le relais et les deux questions SQL, et remplit 6 trous du script.</div>
+    </div>
+    <div class="card">
+      <div class="label">Réponses de cette partie</div>
+      <table><tbody id="reponses"></tbody></table>
+    </div>
+  </div>
+
   <div class="card">
     <div class="label">Message aux joueurs (s'affiche sur leur écran)</div>
     <div class="actions" style="margin-top:8px">
@@ -112,7 +128,7 @@
   <div class="card">
     <div class="label" style="margin-bottom:6px">Historique des parties</div>
     <div id="resume" class="petit" style="margin-bottom:8px"></div>
-    <div style="overflow-x:auto"><table id="histo"><thead><tr><td>Date</td><td>Issue</td><td>Durée</td><td>Fuite</td><td>Indices</td><td>Erreurs</td><td>Objectif atteint</td></tr></thead><tbody id="histo-lignes"></tbody></table></div>
+    <div style="overflow-x:auto"><table id="histo"><thead><tr><td>Date</td><td>Issue</td><td>Durée</td><td>Fuite</td><td>Indices</td><td>Erreurs</td><td>Objectif atteint</td><td>Équipe</td></tr></thead><tbody id="histo-lignes"></tbody></table></div>
     <div class="actions" style="margin-top:10px">
       <button id="histo-csv">⬇ Exporter en CSV</button>
       <button id="histo-effacer" class="danger">Effacer l'historique</button>
@@ -147,7 +163,7 @@ function verrouiller(d) {
   $('phase').className = 'big phase-' + d.phase;
   for (const id of ['restant', 'leak', 'ordre', 'adresses']) $(id).textContent = '-';
   for (const id of ['rab', 'indices', 'resume', 'avis-resume']) $(id).textContent = '';
-  for (const id of ['objectifs', 'journal', 'histo-lignes', 'avis-textes']) $(id).innerHTML = '';
+  for (const id of ['objectifs', 'journal', 'histo-lignes', 'avis-textes', 'reponses']) $(id).innerHTML = '';
   $('fill').style.width = '0';
   for (const id of ['d-carte', 'd-pont', 'd-tel']) $(id).className = 'dot';
   $('adresses').dataset.ip = '';
@@ -166,6 +182,13 @@ function render(d) {
   $('d-carte').className = 'dot' + (d.carte === 'en-ligne' ? ' on' : '');
   $('d-pont').className = 'dot' + (d.pont ? ' on' : '');
   $('d-tel').className = 'dot' + (d.tel ? ' on' : '');
+  for (const [id, valeur] of [['opt-mode', d.options.mode], ['opt-codes', d.options.codes]]) if (document.activeElement !== $(id)) $(id).value = valeur;
+  $('reponses').innerHTML = '';
+  for (const [nom, valeur] of Object.entries(d.reponses)) {
+    const tr = document.createElement('tr');
+    for (const texte of [nom, valeur]) { const td = document.createElement('td'); td.textContent = texte; td.style.width = 'auto'; tr.appendChild(td); }
+    $('reponses').appendChild(tr);
+  }
   $('indices').textContent = '· ' + d.indices + ' indice' + (d.indices > 1 ? 's' : '') + ' utilisé' + (d.indices > 1 ? 's' : '');
 
   const ol = $('objectifs'); ol.innerHTML = '';
@@ -256,12 +279,12 @@ async function chargerHistorique() {
     (s.meilleur !== null ? ' · record ' + mmss(s.meilleur) + ', temps moyen des victoires ' + mmss(s.moyenne) : '') +
     (s.indices_moyens !== null ? ' · ' + s.indices_moyens + ' indices et ' + s.erreurs_moyennes + ' erreurs en moyenne' : '');
   const tb = $('histo-lignes'); tb.innerHTML = '';
-  if (!h.parties.length) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 7; td.textContent = 'Aucune partie enregistrée pour l\'instant.'; tr.appendChild(td); tb.appendChild(tr); }
+  if (!h.parties.length) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 8; td.textContent = 'Aucune partie enregistrée pour l\'instant.'; tr.appendChild(td); tb.appendChild(tr); }
   for (const p of h.parties) {
     const tr = document.createElement('tr');
     const [nom, couleur] = ISSUES[p.issue] || [p.issue, 'var(--txt)'];
     const objectif = p.objectif >= 10 ? 'Terminé' : (p.objectif + 1) + '/10 : ' + (h.objectifs[p.objectif] || '');
-    const cells = [new Date(p.debut * 1000).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }), nom, mmss(p.duree), p.jauge + ' %', p.indices, p.erreurs, objectif];
+    const cells = [new Date(p.debut * 1000).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }), nom, mmss(p.duree) + (p.mode === 'court' ? ' (court)' : ''), p.jauge + ' %', p.indices, p.erreurs, objectif, p.equipe || ''];
     cells.forEach((c, i) => { const td = document.createElement('td'); td.textContent = c; if (i === 1) td.style.color = couleur; td.style.width = 'auto'; td.style.fontWeight = i === 1 ? '600' : '400'; tr.appendChild(td); });
     tb.appendChild(tr);
   }
@@ -288,6 +311,11 @@ async function envoyerMessage(texte) {
   await envoyer({ action: 'message', texte });
   if (!$('msg').textContent) { $('message').value = ''; $('msg').textContent = 'Message envoyé aux joueurs.'; }
 }
+for (const [id, cle] of [['opt-mode', 'mode'], ['opt-codes', 'codes']]) $(id).addEventListener('change', async () => {
+  const valeur = $(id).value;
+  $(id).blur();
+  await envoyer({ action: 'options', [cle]: valeur });
+});
 $('envoyer-message').addEventListener('click', () => envoyerMessage($('message').value));
 $('message').addEventListener('keydown', e => { if (e.key === 'Enter') envoyerMessage($('message').value); });
 for (const texte of ['Partagez vos découvertes entre vous.', 'Regardez bien autour du poste de travail.', 'La documentation peut vous aider.', 'Il vous reste 10 minutes.', 'Vous pouvez demander un indice.']) {

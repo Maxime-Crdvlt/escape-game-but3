@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Écran d'équipe - L.E.R.N.A.</title>
+<link rel="icon" href="img/logo-zerojour.svg">
 <style>
   /* Un tableau d'affichage, lisible depuis le fond de la salle : noir, blanc, et le jaune pour ce qui vous concerne. */
   * { box-sizing:border-box; margin:0; padding:0; }
@@ -30,7 +31,10 @@
   tr.actif { background:#ffd200; }
   tr.actif th, tr.actif td { color:#101010; }
   tr.actif th::before { content:'▶ '; }
+  .logo { width:clamp(64px, 9vw, 110px); align-self:center; }
+  #palmares td:last-child { text-align:right; font-variant-numeric:tabular-nums; color:#f2f2f2; width:1%; }
   @media (max-width:600px) {
+    .logo { display:none; }
     tr, th, td { display:block; width:auto; }
     th { padding-bottom:0; } td { padding-top:2px; }
   }
@@ -40,6 +44,7 @@
 <main>
   <header>
     <div id="chrono">--:--</div>
+    <img class="logo" src="img/logo-zerojour-blanc.svg" alt="Cellule Zéro-Jour">
     <div class="chiffres">
       <div id="avancee">Objectif 0 sur 10</div>
       <div>Fuite <span id="leak">0 %</span></div>
@@ -52,6 +57,11 @@
   <h1 id="titre">Connexion au serveur…</h1>
   <p id="contexte"></p>
   <p id="piste"></p>
+
+  <table id="palmares" hidden>
+    <caption>Meilleures équipes</caption>
+    <tbody id="equipes"></tbody>
+  </table>
 
   <table>
     <caption>Choisissez chacun un rôle. La ligne jaune mène l'objectif en cours.</caption>
@@ -82,6 +92,7 @@ for (const r of ROLES) {
 function mmss(s) { return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
 
 function majChrono() {
+  if (S && S.phase === 'victoire' && S.stats) { $('chrono').textContent = mmss(S.stats.temps); return; }   // le temps de l'équipe
   if (!S || ref.valeur === null) { $('chrono').textContent = '--:--'; return; }
   const fini = S.phase === 'victoire' || S.phase === 'defaite';
   const ecoule = S.pause || fini ? 0 : Math.floor((Date.now() - ref.t) / 1000);
@@ -106,6 +117,16 @@ function afficher(d) {
 
   const enCours = ['attente', 'jeu', 'alarme'].includes(d.phase);
   for (const r of ROLES) r.ligne.className = enCours && r.etapes.includes(d.step) ? 'actif' : '';
+
+  const palmares = d.palmares || [];   // envoyé seulement avant et après une partie
+  $('palmares').hidden = !palmares.length;
+  $('equipes').innerHTML = '';
+  palmares.forEach((p, i) => {
+    const ligne = $('equipes').insertRow();
+    const nom = document.createElement('th'); nom.textContent = (i + 1) + '. ' + p.equipe;
+    ligne.appendChild(nom);
+    ligne.insertCell().textContent = mmss(p.duree);
+  });
 
   const m = d.message_gm;
   $('message').style.display = m ? 'block' : 'none';

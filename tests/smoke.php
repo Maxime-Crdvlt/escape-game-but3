@@ -22,7 +22,8 @@ function post(string $url, array $data): array {
     return $data;
 }
 function lire(string $url): array {
-    $data = json_decode((string) @file_get_contents($url, false, stream_context_create(['http' => ['timeout' => 10]])), true);
+    global $pin;
+    $data = json_decode((string) @file_get_contents($url, false, stream_context_create(['http' => ['timeout' => 10, 'header' => "X-GM-Pin: $pin\r\n"]])), true);
     if (!is_array($data)) { fwrite(STDERR, "Réponse invalide de $url\n"); exit(1); }
     return $data;
 }
@@ -68,6 +69,22 @@ $r = call('2fa 000000');
 check('mauvais code 2FA refusé (+3 %)', $r['status'] === 'error-msg' && $r['logged'] === false && $r['leak'] - $base === 3, $r['message'] . ' / ' . $r['leak']);
 $r = call('2fa ' . $t['code']);
 check('bon code 2FA : connecté', ok($r) && $r['logged'] === true && $r['step'] === S_2FA, $r['message']);
+
+echo "\n-- Vidéos et synchronisation --\n";
+$r = act('etat');
+check('après le 2FA, la première vidéo de prévention est demandée', ($r['video']['id'] ?? '') === 'prevention-1' && count($r['video']['points']) === 3, json_encode($r['video'] ?? null));
+$r = act('video_debut', ['id' => 'prevention-1']);
+check('la vidéo met le chrono en pause', ($r['ok'] ?? false) === true && ($r['pause'] ?? false) === true);
+$r = act('video_fin', ['id' => 'prevention-1']);
+check('après la vidéo, le chrono repart', ($r['ok'] ?? false) === true && $r['pause'] === false && $r['video'] === null, json_encode($r['video'] ?? null));
+$r = act('etat');
+$r2 = act('etat', ['v' => $r['v']]);
+check('rien de neuf : la synchronisation répond en quelques octets', ($r2['inchange'] ?? false) === true && !isset($r2['leak']), json_encode($r2));
+$r = act('coffre_injecter', ['fichier' => 'urgence.sh']);
+check('une clé branchée trop tôt ne permet pas de sauter à l\'alarme', isset($r['erreur']), json_encode($r));
+$r = act('coffre_code', ['code' => '4117']);
+check('le coffre reste verrouillé avant l\'enquête', isset($r['erreur']), json_encode($r));
+
 
 echo "\n-- Documentation, messagerie, photos --\n";
 $r = act('documents');
@@ -166,7 +183,16 @@ echo "\n-- Alarme et code à trous --\n";
 $r = act('script');
 check('éditeur verrouillé avant le script d\'urgence', isset($r['erreur']), json_encode($r));
 $r = call('run urgence.sh');
-check('run urgence.sh déclenche l\'alarme', str_contains($r['message'], 'ALARME') && $r['phase'] === 'alarme' && $r['step'] === S_ALARME, $r['message']);
+check('run urgence.sh ne permet plus de sauter le coffre', $r['status'] === 'error-msg' && $r['step'] === S_AUTH && str_contains($r['message'], 'Coffre'), $r['message']);
+$r = act('coffre_code', ['code' => '4117']);
+check('le code ouvre le coffre', ($r['ok'] ?? false) === true && ($r['coffre'] ?? '') === 'OUVERT', json_encode($r['message'] ?? $r));
+if (!$r['usb']['detectee']) {
+    $r = act('coffre_injecter', ['fichier' => 'urgence.sh']);
+    check('sans la clé USB, impossible de charger le script', isset($r['erreur']), json_encode($r));
+    gm('usb');   // le game master simule la clé
+}
+$r = act('coffre_injecter', ['fichier' => 'urgence.sh']);
+check('le script chargé depuis la clé déclenche l\'alarme', ($r['ok'] ?? false) === true && $r['phase'] === 'alarme' && $r['step'] === S_ALARME, json_encode($r['message'] ?? $r));
 $r = act('documents');
 check('le guide Python est débloqué', in_array('Guide_Python.txt', array_column($r['documents'], 'titre'), true));
 $r = act('script');
@@ -194,8 +220,16 @@ $h = lire("$racine/gm.php?historique=1");
 $p = $h['parties'][0] ?? [];
 check('l\'historique a enregistré la partie (victoire, indices, erreurs, étapes)', ($p['id'] ?? 0) > $dernierId && $p['issue'] === 'victoire' && $p['indices'] === 1 && $p['erreurs'] >= 7 && count($p['etapes']) >= 9, json_encode($p));
 check('le résumé de l\'historique est cohérent', $h['resume']['parties'] >= 1 && $h['resume']['victoires'] >= 1 && $h['resume']['meilleur'] !== null, json_encode($h['resume']));
-$csv = (string) file_get_contents("$racine/gm.php?export=csv");
+$csv = (string) file_get_contents("$racine/gm.php?export=csv", false, stream_context_create(['http' => ['header' => "X-GM-Pin: $pin\r\n"]]));
 check('l\'export CSV contient la partie', str_contains($csv, 'victoire') && str_contains($csv, 'duree_s'));
+
+echo "\n-- Page Game Master sans le code --\n";
+$anonyme = json_decode((string) file_get_contents("$racine/gm.php"), true);
+check('sans code : la phase seulement, ni ordre des serveurs ni journal', ($anonyme['verrouille'] ?? false) === true && array_keys($anonyme) === ['phase', 'verrouille'], json_encode($anonyme));
+$h = json_decode((string) file_get_contents("$racine/gm.php?historique=1"), true);
+check('sans code : pas d\'historique', !isset($h['parties']), json_encode($h));
+$csv = (string) file_get_contents("$racine/gm.php?export=csv");
+check('sans code : pas d\'export', !str_contains($csv, 'duree_s'), substr($csv, 0, 80));
 
 echo "\n-- Divers --\n";
 $r = call('reset');

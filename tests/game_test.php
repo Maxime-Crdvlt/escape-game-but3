@@ -181,6 +181,54 @@ $r = game_resume_historique();
 check('résumé de l\'historique', $r['parties'] === 4 && $r['victoires'] === 3 && $r['defaites'] === 1 && $r['meilleur'] === 600 && $r['moyenne'] === 900, json_encode($r));
 game_reset('test');
 
+/* ---- Clé USB ---- */
+game_reset('test');
+$lecteur = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'lerna_usb_' . getmypid() . DIRECTORY_SEPARATOR;
+$autre = $lecteur . 'autre' . DIRECTORY_SEPARATOR;
+mkdir($autre, 0777, true);
+check('un lecteur sans urgence.sh n\'est pas la clé', detecter_cle_usb([$autre])['detectee'] === false);
+check('aucun lecteur : pas de clé', detecter_cle_usb([])['detectee'] === false);
+file_put_contents($lecteur . 'urgence.sh', "# test\n");
+$usb = detecter_cle_usb([$autre, $lecteur]);
+check('la clé est trouvée même si un autre lecteur passe avant', $usb['detectee'] === true && $usb['lecteur'] === rtrim($lecteur, '\\/'), json_encode($usb));
+state_set('usb_forcee', '1');
+check('le game master peut simuler la clé', detecter_cle_usb([])['detectee'] === true);
+game_reset('test');
+check('la remise à zéro retire la clé simulée', detecter_cle_usb([])['detectee'] === false);
+@unlink($lecteur . 'urgence.sh'); @rmdir($autre); @rmdir($lecteur);
+
+/* ---- Vidéos et pause du chrono ---- */
+game_reset('test');
+check('aucune vidéo avant la partie', game_video_due() === null);
+game_login();
+check('aucune vidéo avant la double authentification', game_video_due() === null);
+game_unlock(S_2FA);
+check('après le code 2FA, la première vidéo est due', game_video_due() === 'prevention-1', (string) game_video_due());
+state_set('start', time() - 180);
+$avant = game_leak();
+check('on ne peut pas démarrer une vidéo pas encore due', game_video_debut('prevention-4') === false);
+check('la vidéo démarre et met le jeu en pause', game_video_debut('prevention-1') && game_en_pause());
+state_set('pause_debut', time() - 36);
+check('la jauge et le chrono sont figés pendant la pause', game_leak() === $avant - 2 && abs(game_restant() - (1800 - 144)) <= 2, game_leak() . ' / ' . game_restant());
+check('la vidéo vue est notée et la pause close', game_video_fin('prevention-1') && !game_en_pause() && game_video_due() === null);
+check('le temps de la vidéo est déduit', abs(game_temps_ecoule() - 144) <= 2, (string) game_temps_ecoule());
+check('une vidéo ne se rejoue pas pour regagner du temps', game_video_debut('prevention-1') === false);
+game_unlock(S_PIVOT); game_video_debut('prevention-2');
+state_set('pause_debut', time() - 500);
+check('une fenêtre fermée ne bloque pas le chrono (pause limitée)', !game_en_pause() && game_pause_courante() === VIDEO_PAUSE_MAX);
+game_video_fin('prevention-2');
+game_set_step(S_ALARME);
+check('les vidéos des objectifs sautés ne sont pas rejouées', game_video_due() === null, (string) game_video_due());
+game_unlock(S_SCRIPT);
+check('la sirène sonne avant la vidéo', game_outputs()[TOPIC_ALARME] === 'ON');
+game_video_debut('prevention-6');
+check('la sirène se tait pendant la vidéo', game_outputs()[TOPIC_ALARME] === 'OFF');
+game_victory('test');
+check('après la victoire, la dernière vidéo suit', game_video_due() === 'prevention-6' && game_video_fin('prevention-6') && game_video_due() === 'prevention-7');
+game_reset('test');
+check('la remise à zéro oublie les vidéos vues', game_videos_vues() === [] && !game_en_pause());
+check('chaque vidéo a un titre et trois points', count(array_filter(videos(), fn($v) => $v['titre'] !== '' && count($v['points']) === 3)) === 8);
+
 /* ---- Journal ---- */
 check('journal rempli', count(events_last(100)) > 10);
 check('le journal est limité à 500 lignes', (function () { for ($i = 0; $i < 520; $i++) event_add('bruit'); return count(events_last(1000)) <= 500; })());

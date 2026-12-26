@@ -45,6 +45,13 @@ function etat(): array
     if ($step < S_LOGIN) $etat['intro'] = video_info('intro');
     $etat['message_gm'] = game_message();
     $etat['mode'] = game_mode();
+    $etat['formule'] = FORMULES[game_mode()]['nom'];
+    if (game_mode() === 'expert') $etat['mission']['piste'] = '';
+    if ($step < S_LOGIN) {
+        $liste = [];
+        foreach (FORMULES as $id => $f) $liste[] = ['id' => $id, 'nom' => $f['nom'], 'minutes' => intdiv($f['duree'], 60), 'texte' => $f['texte'], 'conseillee' => $id === 'normal'];
+        $etat['formules'] = ['choisie' => game_mode(), 'imposee' => state_get('option_mode', 'choix') !== 'choix', 'liste' => $liste];
+    }
     if ($step < S_LOGIN || in_array($phase, ['victoire', 'defaite'], true)) $etat['palmares'] = game_palmares(game_mode());
     if (in_array($phase, ['victoire', 'defaite'], true)) {
         $etat['stats'] = game_stats();
@@ -72,7 +79,7 @@ $in = json_decode(file_get_contents('php://input'), true) ?: [];
 /* ================= Applications du bureau ================= */
 if (isset($in['action'])) {
     $step = game_step();
-    if ($step < S_2FA && !in_array($in['action'], ['etat', 'avis', 'equipe'], true)) refuse('Session verrouillée.');
+    if ($step < S_2FA && !in_array($in['action'], ['etat', 'avis', 'equipe', 'formule'], true)) refuse('Session verrouillée.');
     switch ($in['action']) {
         case 'etat':
             /* Sobriété : le navigateur renvoie l'empreinte 'v' du dernier état reçu. Si rien n'a changé
@@ -95,6 +102,12 @@ if (isset($in['action'])) {
             $refus = game_avis_ajouter($in);
             if ($refus !== null) refuse($refus, 400);
             echo json_encode(['ok' => true], JSON_UNESCAPED_UNICODE);
+            break;
+
+        case 'formule':
+            $refus = game_choisir_formule((string) ($in['id'] ?? ''));
+            if ($refus !== null) refuse($refus, 409);
+            echo json_encode(['ok' => true] + etat(), JSON_UNESCAPED_UNICODE);
             break;
 
         case 'equipe':
@@ -299,7 +312,7 @@ switch ($cmd) {
         $b = briefing()[min($step, S_SCRIPT)];
         $out[] = '';
         $out[] = 'CONTEXTE : ' . $b['contexte'];
-        $out[] = 'PISTE    : ' . $b['piste'];
+        if (game_mode() !== 'expert') $out[] = 'PISTE    : ' . $b['piste'];
         $out[] = '';
         $out[] = 'Fuite : ' . game_leak() . ' %   Indices utilisés : ' . (int) state_get('indices', '0');
         reply(implode("\n", $out));

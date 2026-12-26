@@ -272,6 +272,23 @@ check('la partie suivante reprend le réglage', game_mode() === 'normal' && game
 game_login(); game_unlock(S_2FA); game_unlock(S_IP);
 check('en mode normal rien n\'est sauté', game_step() === S_IP);
 
+/* ---- Formules au choix ---- */
+game_reset('test');
+state_del('option_mode');
+check('sans choix, la formule conseillée est Normal', game_mode() === 'normal' && game_duree() === DUREE_PARTIE);
+check('les joueurs peuvent choisir Expert : 25 min', game_choisir_formule('expert') === null && game_mode() === 'expert' && game_duree() === DUREE_EXPERT);
+check('une formule inconnue est refusée', game_choisir_formule('facile') !== null && game_mode() === 'expert');
+game_login();
+check('plus de changement une fois la partie commencée', game_choisir_formule('court') !== null && game_mode() === 'expert');
+game_unlock(S_2FA); game_unlock(S_IP);
+check('en Expert rien n\'est sauté', game_step() === S_IP);
+game_reset('test');
+check('la partie suivante repart sur Normal', game_mode() === 'normal');
+state_set('option_mode', 'court');
+check('le Game Master peut imposer une formule', game_choisir_formule('expert') !== null && game_mode() === 'court');
+state_set('option_mode', 'normal');
+game_login(); game_unlock(S_2FA);
+
 /* ---- Nom d'équipe et palmarès ---- */
 check('pas de nom d\'équipe avant la victoire', game_nommer_equipe('Les Zéros') !== null);
 game_victory('test');

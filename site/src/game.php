@@ -8,7 +8,14 @@ require_once __DIR__ . '/mqtt_lite.php';
 require_once __DIR__ . '/scenario.php';
 
 const DUREE_PARTIE = 1800;                 // 30 min : la jauge monte seule jusqu'à 100 %
-const DUREE_COURTE = 900;                  // mode court (JPO) : 15 min
+const DUREE_COURTE = 900;                  // formule Découverte (JPO) : 15 min
+const DUREE_EXPERT = 1500;                 // formule Expert : 25 min, sans l'aide « Où chercher »
+/** Les formules proposées avant une partie. La clé est enregistrée dans l'historique. */
+const FORMULES = [
+    'court'  => ['nom' => 'Découverte', 'duree' => DUREE_COURTE, 'texte' => '3 objectifs résolus pour vous, la moitié du script déjà écrite'],
+    'normal' => ['nom' => 'Normal',     'duree' => DUREE_PARTIE, 'texte' => 'Le jeu complet, avec l\'aide « Où chercher »'],
+    'expert' => ['nom' => 'Expert',     'duree' => DUREE_EXPERT, 'texte' => 'Le jeu complet, sans l\'aide « Où chercher »'],
+];
 const RAB_MAX      = 900;                  // le game master peut ajouter 15 min au total
 const MOT_DE_PASSE = 'max2018';
 const IP_CIBLE     = '192.168.1.42';
@@ -48,8 +55,30 @@ function game_unlock(int $n): void
     game_sauter();
 }
 
-/** 'normal' ou 'court'. Le choix du Game Master (option_mode) est figé au début de chaque partie. */
-function game_mode(): string { return state_get('mode') ?? state_get('option_mode', 'normal'); }
+/** La formule de la prochaine partie : celle imposée par le Game Master, sinon celle choisie par les joueurs. */
+function game_formule_prevue(): string
+{
+    $gm = state_get('option_mode', 'choix');
+    $f = $gm === 'choix' ? state_get('choix_mode', 'normal') : $gm;
+    return isset(FORMULES[$f]) ? $f : 'normal';
+}
+
+/** 'court', 'normal' ou 'expert'. La formule est figée au début de chaque partie. */
+function game_mode(): string
+{
+    $m = state_get('mode') ?? game_formule_prevue();
+    return isset(FORMULES[$m]) ? $m : 'normal';
+}
+
+/** Choix des joueurs sur l'écran de connexion. Renvoie le motif du refus, ou null. */
+function game_choisir_formule(string $f): ?string
+{
+    if (game_step() >= S_LOGIN) return 'La partie est déjà commencée.';
+    if (state_get('option_mode', 'choix') !== 'choix') return 'La formule est imposée par le Game Master.';
+    if (!isset(FORMULES[$f])) return 'Formule inconnue.';
+    state_set('choix_mode', $f);
+    return null;
+}
 
 /** En mode court, les objectifs de OBJECTIFS_SAUTES sont résolus tout seuls, et les joueurs en sont prévenus. */
 function game_sauter(): void
@@ -141,7 +170,7 @@ function game_videos_marquer(int $etape): void
     state_set('videos_vues', implode(',', $vues));
 }
 
-function game_duree(): int { return (game_mode() === 'court' ? DUREE_COURTE : DUREE_PARTIE) + (int) state_get('rab', '0'); }
+function game_duree(): int { return FORMULES[game_mode()]['duree'] + (int) state_get('rab', '0'); }
 
 function game_leak(): int
 {
@@ -194,7 +223,7 @@ function game_login(): void
 {
     state_set('start', time());
     state_set('step', S_LOGIN);
-    state_set('mode', state_get('option_mode', 'normal'));
+    state_set('mode', game_formule_prevue());
     state_del('etapes', 'ordre');
     game_marquer_etapes(S_LOGIN, S_LOGIN);
     ordre_redemarrage();   // l'ordre de la partie est tiré dès maintenant
@@ -216,7 +245,7 @@ function game_reset(string $source = 'terminal'): void
     if (game_step() >= S_LOGIN) { if (state_get('fin') === null) state_set('fin', time()); game_archiver('abandon'); }
     $cles = ['step', 'penalty', 'start', 'fin', 'frozen', 'defaite_notee', 'rab', 'indices', 'seq', 'tel_essais', 'tel_bloque',
              'tel_deverrouille', 'ordre', 'etapes', 'erreurs', 'archive', 'baie_journal', 'coffre', 'usb_forcee',
-             'videos_vues', 'pause_debut', 'pause_total', 'message_gm', 'codes', 'mode'];
+             'videos_vues', 'pause_debut', 'pause_total', 'message_gm', 'codes', 'mode', 'choix_mode'];
     for ($i = 0; $i <= S_SCRIPT; $i++) $cles[] = "hint_$i";
     state_del(...$cles);
     event_add('reset', "source : {$source}");
@@ -226,7 +255,7 @@ function game_reset(string $source = 'terminal'): void
 function game_set_step(int $n): void
 {
     $n = max(0, min(S_SCRIPT, $n));
-    if ($n >= S_LOGIN && !(int) state_get('start', '0')) { state_set('start', time()); state_set('mode', state_get('option_mode', 'normal')); ordre_redemarrage(); }
+    if ($n >= S_LOGIN && !(int) state_get('start', '0')) { state_set('start', time()); state_set('mode', game_formule_prevue()); ordre_redemarrage(); }
     if ($n > game_step()) game_marquer_etapes(game_step() + 1, $n);
     state_set('step', $n);
     state_del('seq');
@@ -404,7 +433,7 @@ function game_resume_historique(): array
 /** Classement d'une victoire : sa place parmi toutes les victoires, par temps croissant. */
 function game_classement(int $duree): array
 {
-    $memeMode = "issue = 'victoire' AND mode = '" . (game_mode() === 'court' ? 'court' : 'normal') . "'";   // on ne compare pas 15 et 30 min
+    $memeMode = "issue = 'victoire' AND mode = '" . game_mode() . "'";   // chaque formule a son classement
     $meilleurs = (int) db()->query("SELECT COUNT(*) FROM parties WHERE $memeMode AND duree < " . (int) $duree)->fetchColumn();
     $total = (int) db()->query("SELECT COUNT(*) FROM parties WHERE $memeMode")->fetchColumn();
     return ['rang' => $meilleurs + 1, 'total' => $total];

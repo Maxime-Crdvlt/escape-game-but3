@@ -103,6 +103,8 @@ L'architecture repose sur un réseau local (LAN) pour garantir la stabilité le 
     - La jauge de fuite : affichée sur le poste et sur la baie, elle change de couleur selon l'urgence
     - Le dashboard Game Master : une page web pour l'équipe AIR avec la progression, le journal, l'historique, le temps en plus et les actions de secours
     - Le téléphone (A2F) : une page web en plein écran, verrouillée par un code PIN, qui affiche des SMS et le code de connexion
+    - L'écran d'équipe : un deuxième écran avec le chrono, la mission et un rôle pour chacun des 5 joueurs
+    - L'écran de fin : un rappel de ce que chaque épreuve apprend et un questionnaire anonyme
 - **Interaction Physique :**
     - Le clavier : outil d'enquête principal
     - L'écran tactile du téléphone : taper le code PIN et lire le code de connexion
@@ -124,6 +126,8 @@ L'architecture repose sur un réseau local (LAN) pour garantir la stabilité le 
     - Double authentification sur le téléphone (fait, à tester sur un vrai téléphone)
     - Coffre motorisé et clé USB (code fait, coffre à fabriquer et à tester)
     - Page Game Master et historique des parties (fait)
+    - Écran d'équipe avec les rôles et messages du Game Master (fait)
+    - Débrief et avis des joueurs en fin de partie (fait)
     - Retours lumineux et sonores sur la baie (fait, à revalider sur le matériel)
     - Vidéo introductive et vidéos de prévention (intégrées au jeu, à tourner)
     - Tests automatiques et intégration continue (tests faits, intégration continue à valider)

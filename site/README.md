@@ -76,6 +76,13 @@ Une partie terminée se relance avec le bouton DÉMARRAGE de la baie.
 
 Chaque partie terminée (victoire, défaite, ou abandon de plus de 20 secondes) est enregistrée dans la base : date, issue, **temps mis**, jauge finale, **indices utilisés** (et à quel objectif), erreurs, pénalités, rab, objectif atteint, et le temps passé sur chaque objectif. L'historique survit aux remises à zéro. La page Game Master en affiche un résumé (record, temps moyen, indices et erreurs moyens) et permet de l'**exporter en CSV** (bouton « Exporter en CSV », s'ouvre dans Excel). L'écran de victoire montre le classement de l'équipe parmi les parties gagnées.
 
+## Jouer à plusieurs, aider, faire le bilan
+
+- **Écran d'équipe** (`/equipe.html`, sur un deuxième écran, une tablette ou un téléphone du même Wi-Fi) : grand chrono, jauge, mission en cours et **5 rôles** (Enquêteur, Analyste, Réseau, Base de données, Technicien). Le rôle qui mène l'objectif en cours est mis en avant. La page ne fait que lire l'état de la partie, sans code : elle n'affiche rien de plus que le poste principal.
+- **Messages du Game Master** : depuis la page Game Master, un message libre ou tout prêt s'affiche chez les joueurs au nom du Commandant Riad (poste principal et écran d'équipe), sans entrer dans la salle.
+- **Débrief** : sous l'écran de fin, « Ce que vous avez appris » donne la leçon de chaque objectif réussi (textes : `lecons()` dans `src/scenario.php`).
+- **Avis des joueurs** : un questionnaire anonyme (amusement, difficulté, apprentissage, épreuve la plus bloquante, remarque), jusqu'à 8 réponses par partie. La page Game Master affiche les moyennes et exporte les réponses en CSV. « Effacer l'historique » les efface aussi.
+
 ## Les épreuves en détail
 
 - **Double authentification.** Le code est calculé comme dans une vraie application d'authentification (HMAC-SHA1 de l'heure, 6 chiffres, 30 secondes, une fenêtre de tolérance). Le téléphone est verrouillé par un PIN : trois erreurs de suite le bloquent 15 secondes. Le secret se change avec `LERNA_2FA_SECRET`.
@@ -128,6 +135,8 @@ Le site parle MQTT avec son propre client (`src/mqtt_lite.php`, PHP pur) : `mosq
 | `public/index.html`, `public/css/bureau.css`, `public/js/app.js` | Le bureau : connexion, fenêtres, panneau Mission, terminal, messagerie, notifications, alarme, écrans de fin |
 | `public/css/apps.css`, `public/js/apps/*.js` | Une application par fichier : `documents`, `photos`, `navigateur`, `calculatrice`, `baie`, `reseau`, `editeur` |
 | `public/api.php` | Terminal et applications du bureau |
+| `public/equipe.html` | L'écran d'équipe et les rôles |
+| `public/js/debrief.js` | Débrief et questionnaire sous l'écran de fin |
 | `public/telephone.html`, `public/telephone.php` | Le téléphone de Kovac (PIN, code 2FA, SMS) |
 | `public/gm.html`, `public/gm.php` | La page Game Master et l'historique |
 | `bin/bridge.php` | Le pont carte ↔ partie |

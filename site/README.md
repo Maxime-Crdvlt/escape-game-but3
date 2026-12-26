@@ -105,6 +105,16 @@ Réglages de la page Game Master, à choisir avant une partie (gardés d'une par
 - Logo de la cellule Zéro-Jour : `public/img/logo-zerojour.svg` (noir, à imprimer pour la boîte et les documents) et `logo-zerojour-blanc.svg` (écrans).
 - Vraies photos à la place des dessins : voir [public/photos/README.md](public/photos/README.md).
 
+## Mission bonus : le robot des gaines
+
+Un mail de la sécurité l'annonce après la connexion. L'icône « Robot des gaines » ouvre une carte plongée dans le noir.
+
+- **Commandes :** les boutons 1, 2, 3 et 4 de la baie font haut, bas, gauche, droite (ou les flèches du clavier). Les boutons ne pilotent le robot que quand sa fenêtre est ouverte, et jamais pendant le redémarrage des serveurs ni pendant l'alarme.
+- **Plan papier :** à imprimer depuis la page Game Master (`public/plan.php`) et à poser dans la salle. Il montre les murs, pas les objets.
+- **Récompense :** 3 objets à retrouver, chacun offre un indice gratuit. La mission est facultative.
+- **Carte :** l'écran LCD montre le signal avec le programme actuel. La barre de LED (chaud / froid), les bips et les LED demandent de **reprogrammer la carte** avec `carte/src/main.cpp`.
+- Le plan se change dans `src/robot.php` (`ROBOT_PLAN`), puis il faut réimprimer.
+
 ## Les épreuves en détail
 
 - **Double authentification.** Le code est calculé comme dans une vraie application d'authentification (HMAC-SHA1 de l'heure, 6 chiffres, 30 secondes, une fenêtre de tolérance). Le téléphone est verrouillé par un PIN : trois erreurs de suite le bloquent 15 secondes. Le secret se change avec `LERNA_2FA_SECRET`.
@@ -159,6 +169,7 @@ Le site parle MQTT avec son propre client (`src/mqtt_lite.php`, PHP pur) : `mosq
 | `public/api.php` | Terminal et applications du bureau |
 | `public/equipe.html` | L'écran d'équipe, les rôles et le palmarès |
 | `public/js/icones.js`, `public/img/` | Icônes dessinées et logo |
+| `src/robot.php`, `public/js/apps/robot.js`, `public/plan.php` | La mission bonus du robot et son plan |
 | `public/js/debrief.js` | Débrief et questionnaire sous l'écran de fin |
 | `public/telephone.html`, `public/telephone.php` | Le téléphone de Kovac (PIN, code 2FA, SMS) |
 | `public/gm.html`, `public/gm.php` | La page Game Master et l'historique |

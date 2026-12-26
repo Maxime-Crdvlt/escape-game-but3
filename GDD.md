@@ -130,6 +130,7 @@ L'architecture repose sur un réseau local (LAN) pour garantir la stabilité le 
     - Débrief et avis des joueurs en fin de partie (fait)
     - Trois formules au choix : Découverte 15 min, Normal 30 min (conseillé), Expert 25 min sans aide à la recherche (fait)
     - Palmarès des équipes (fait)
+    - Mission bonus : un robot dans les gaines, dirigé avec les 4 boutons de la baie, qui fait gagner des indices (fait, à essayer avec la carte)
     - Retours lumineux et sonores sur la baie (fait, à revalider sur le matériel)
     - Vidéo introductive et vidéos de prévention (intégrées au jeu, à tourner)
     - Tests automatiques et intégration continue (tests faits, intégration continue à valider)

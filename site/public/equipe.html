@@ -59,7 +59,7 @@
   <p id="piste"></p>
 
   <table id="palmares" hidden>
-    <caption>Meilleures équipes</caption>
+    <caption id="palmares-titre">Meilleures équipes</caption>
     <tbody id="equipes"></tbody>
   </table>
 
@@ -107,7 +107,7 @@ function afficher(d) {
   $('fill').style.width = d.leak + '%';
   $('avancee').textContent = 'Objectif ' + Math.min(10, d.step + 1) + ' sur 10';
 
-  let titre = d.mission.titre, contexte = d.mission.contexte, piste = 'Où chercher : ' + d.mission.piste;
+  let titre = d.mission.titre, contexte = d.mission.contexte, piste = d.mission.piste ? 'Où chercher : ' + d.mission.piste : '';
   if (d.phase === 'victoire') [titre, contexte, piste] = ['L.E.R.N.A. est arrêté', 'Bravo. Donnez votre avis sur l\'écran principal.', ''];
   else if (d.phase === 'defaite') [titre, contexte, piste] = ['Les données sont parties', 'Donnez votre avis sur l\'écran principal.', ''];
   else if (d.phase === 'attente') [titre, contexte] = ['En attente des joueurs', 'La partie commence quand le poste de Kovac est déverrouillé.'];
@@ -120,6 +120,7 @@ function afficher(d) {
 
   const palmares = d.palmares || [];   // envoyé seulement avant et après une partie
   $('palmares').hidden = !palmares.length;
+  $('palmares-titre').textContent = 'Meilleures équipes, formule ' + d.formule;
   $('equipes').innerHTML = '';
   palmares.forEach((p, i) => {
     const ligne = $('equipes').insertRow();

@@ -57,6 +57,7 @@ function appliquerEtat(d) {
   majIcones();
   if (typeof majAffichageCoffre === 'function') majAffichageCoffre();
   $('alarme').style.display = d.phase === 'alarme' && !d.pause ? 'block' : 'none';
+  majFormules(d);
   majIntro(d.intro);
   majVideo(d.video);
   if (bureauOuvert) majMission(!premiere && d.step !== avant.step);
@@ -78,7 +79,39 @@ function appliquerEtat(d) {
   else $('fin').style.display = 'none';
 }
 
+/* Choix de la formule, avant le mot de passe. La liste vient du serveur. */
+let formulesAffichees = '';
+function majFormules(d) {
+  const boite = $('formules');
+  const f = d.step === 0 ? d.formules : null;
+  boite.hidden = !f;
+  const cle = JSON.stringify(f || '');
+  if (!f || cle === formulesAffichees) return;   // on ne redessine que si quelque chose a changé
+  formulesAffichees = cle;
+  boite.innerHTML = '';
+  boite.appendChild(el('legend', '', f.imposee ? 'Formule choisie par le Game Master' : 'Choisissez votre formule'));
+  for (const x of f.liste) {
+    if (f.imposee && x.id !== f.choisie) continue;
+    const ligne = el('label');
+    const radio = el('input'); radio.type = 'radio'; radio.name = 'formule'; radio.checked = x.id === f.choisie; radio.disabled = f.imposee;
+    radio.onchange = async () => {
+      try {
+        const r = await action('formule', { id: x.id });
+        if (r.erreur) erreurLogin(r.erreur); else appliquerEtat(r);
+      } catch (e) { erreurLogin('Serveur local injoignable (PHP lancé ?).'); }
+    };
+    const nom = el('span', 'f-nom', x.nom + (x.conseillee ? ' (conseillé)' : ''));
+    ligne.append(radio, nom, el('span', 'f-duree', x.minutes + ' min'), el('span', 'f-texte', x.texte));
+    boite.appendChild(ligne);
+  }
+}
+
 function etapeFranchie(step) {
+  if (S.mode === 'expert') {   // en Expert, on annonce la réussite sans dire où aller
+    if (step === S_ALARME) toast('ALARME GÉNÉRALE', 'La procédure d\'arrêt est corrompue.', 'alerte');
+    else if (step <= S_SCRIPT) toast('Objectif réussi', 'Nouvel objectif : ' + S.mission.titre, 'ok');
+    return;
+  }
   if (step === S_IP) toast('Carte réseau déverrouillée', 'Le pirate garde un relais dans le réseau. Ouvrez la Carte réseau (cliquez sur une machine), ou tapez scan et netstat.', 'ok');
   else if (step === S_PIVOT) { toast('Relais coupé', 'Les 4 serveurs sont corrompus : l\'application Baie serveurs s\'ouvre, redémarrez-les avec les boutons de la baie.', 'ok'); fenetres.baie.ouvrir(); }
   else if (step === S_SERVEURS) toast('Base de données accessible', 'Tapez bd dans le terminal. Le guide SQL est dans Documents.', 'ok');
@@ -332,11 +365,13 @@ function majMission(signaler) {
   if (nouveau) {
     const c = $('m-corps'); c.innerHTML = '';
     const p1 = el('p'); p1.appendChild(el('span', 'lab', 'Contexte')); p1.appendChild(el('br')); p1.appendChild(document.createTextNode(m.contexte));
-    const p2 = el('p'); p2.appendChild(el('span', 'lab', 'Où chercher')); p2.appendChild(el('br')); p2.appendChild(document.createTextNode(m.piste));
-    c.append(p1, p2);
-    const liens = el('div', 'm-liens');
-    for (const [nom, fn] of liensMission(S.step)) { const b = el('button', '', '→ ' + nom); b.onclick = fn; liens.appendChild(b); }
-    c.appendChild(liens);
+    c.append(p1);
+    if (m.piste) {   // vide en formule Expert
+      const p2 = el('p'); p2.appendChild(el('span', 'lab', 'Où chercher')); p2.appendChild(el('br')); p2.appendChild(document.createTextNode(m.piste));
+      const liens = el('div', 'm-liens');
+      for (const [nom, fn] of liensMission(S.step)) { const b = el('button', '', '→ ' + nom); b.onclick = fn; liens.appendChild(b); }
+      c.append(p2, liens);
+    }
     if (signaler) {
       $('mission').classList.remove('replie'); $('m-plus').textContent = '▾';
       $('mission').classList.remove('nouveau'); void $('mission').offsetWidth; $('mission').classList.add('nouveau');
@@ -504,7 +539,7 @@ function ecranDeFin(d) {
   boite.appendChild(stats);
   if (victoire && st.rang) {
     const r = el('div', 'rang');
-    r.textContent = 'Classement : ' + ordinal(st.rang) + ' meilleur temps sur ' + st.total + ' partie' + (st.total > 1 ? 's' : '') + ' gagnée' + (st.total > 1 ? 's' : '') +
+    r.textContent = 'Classement ' + d.formule + ' : ' + ordinal(st.rang) + ' meilleur temps sur ' + st.total + ' partie' + (st.total > 1 ? 's' : '') + ' gagnée' + (st.total > 1 ? 's' : '') +
       (st.meilleur_temps ? ' (record : ' + formatTemps(st.meilleur_temps) + ')' : '');
     boite.appendChild(r);
   }

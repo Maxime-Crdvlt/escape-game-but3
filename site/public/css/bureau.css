@@ -14,6 +14,13 @@
         #login-btn, #fa-btn { padding: 10px 20px; background-color: var(--bleu); border: none; color: white; border-radius: 5px; cursor: pointer; font-size: 16px; }
         #login-btn:hover, #fa-btn:hover { background-color: #005a9e; }
         #login-error { color: #ff6b6b; margin-top: 12px; display: none; max-width: 340px; text-align: center; }
+        /* Choix de la formule : une simple liste */
+        #formules { width: 360px; margin: 18px 0 0; padding: 0; border: 0; font-size: 14px; }
+        #formules legend { padding: 0 0 6px; opacity: .8; }
+        #formules label { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; padding: 7px 0; border-top: 1px solid rgba(255, 255, 255, .2); cursor: pointer; }
+        #login-screen #formules input { width: auto; margin: 0; padding: 0; }
+        #formules .f-duree { font-variant-numeric: tabular-nums; }
+        #formules .f-texte { grid-column: 2 / 4; font-size: 12px; opacity: .65; }
         #stage-2fa { display: none; flex-direction: column; align-items: center; }
         #win-2fa { letter-spacing: 8px; font-size: 24px !important; font-variant-numeric: tabular-nums; }
 

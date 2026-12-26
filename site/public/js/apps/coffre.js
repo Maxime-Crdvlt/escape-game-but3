@@ -178,7 +178,7 @@ function majAffichageCoffre() {
   const usbTexte = $('coffre-usb-texte');
   const dropCont = $('coffre-drop-container');
 
-  const estOuvert = S.coffre === 'OUVERT' || S.step >= S_AUTH;
+  const estOuvert = S.coffre === 'OUVERT';
   const estAlarme = S.step >= S_ALARME;
 
   if (badge) {

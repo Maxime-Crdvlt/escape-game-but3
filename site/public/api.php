@@ -178,7 +178,7 @@ if (isset($in['action'])) {
             break;
 
         case 'coffre_injecter':
-            if ($step < S_AUTH) refuse('Le coffre n\'est pas encore ouvert.');
+            if ($step < S_AUTH || ($step < S_ALARME && state_get('coffre') !== 'OUVERT')) refuse('Le coffre n\'est pas encore ouvert.');
             if ($step < S_ALARME && !detecter_cle_usb()['detectee']) refuse('Clé USB absente : branchez la clé du coffre.');
             $fichier = trim((string) ($in['fichier'] ?? ''));
             if ($fichier === 'urgence.sh' || str_ends_with($fichier, 'urgence.sh')) {

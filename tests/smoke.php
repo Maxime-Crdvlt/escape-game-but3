@@ -311,6 +311,28 @@ $r = act('formule', ['id' => 'expert']);
 check('formule imposée par le Game Master : pas de choix', isset($r['erreur']) && act('etat')['formules']['imposee'] === true, json_encode($r));
 gm('options', $reglages);
 
+echo "\n-- Robot des gaines --\n";
+call('reset');
+gm('options', ['codes' => 'fixes', 'mode' => 'normal']);
+call('login max2018');
+call('2fa ' . (tel('0712')['code'] ?? ''));
+$r = act('mails');
+check('le mail de la sécurité annonce le robot', count(array_filter($r['mails'], fn($m) => str_contains($m['sujet'], 'gaines'))) === 1);
+$r = act('robot');
+check('la fenêtre du robot reçoit sa vue', $r['dispo'] === true && $r['x'] === 1 && $r['y'] === 1 && count($r['vues']) > 0, json_encode($r));
+$r = act('robot', ['sens' => 'droite']);
+check('flèche droite : le robot avance', $r['x'] === 2 && $r['signal'] > 0, json_encode([$r['x'], $r['signal']]));
+$r = gm('bouton', ['nom' => 'serveur4']);
+check('le bouton 4 de la baie le fait avancer aussi', act('robot')['x'] === 3);
+$r = act('robot', ['quitter' => true]);
+gm('bouton', ['nom' => 'serveur3']);
+check('fenêtre fermée : les boutons ne le bougent plus', act('robot')['x'] === 3);
+$plan = @file_get_contents("$racine/plan.php");
+check('le plan à imprimer s\'affiche', $plan !== false && str_contains($plan, 'DÉPART') && substr_count($plan, 'class="m"') > 50);
+act('robot', ['quitter' => true]);
+call('reset');
+gm('options', $reglages);
+
 echo "\n-- Divers --\n";
 $r = call('reset');
 check('reset final', ($r['reset'] ?? false) === true && $r['phase'] === 'attente');

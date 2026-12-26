@@ -109,7 +109,7 @@
 .pt-menu { display: flex; gap: 2px; background: #f3f3f3; border-bottom: 1px solid #c4c4c4; padding: 2px 6px; }
 .pt-menu span { padding: 2px 9px; cursor: default; } .pt-menu span:hover { background: #cde4f9; }
 .pt-tool { display: flex; align-items: center; gap: 4px; background: linear-gradient(#fafafa, #e4e4e4); border-bottom: 1px solid #b9b9b9; padding: 3px 8px; }
-.pt-tool .ti { width: 26px; height: 24px; display: flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 3px; font-size: 15px; }
+.pt-tool .ti { padding: 0 6px; height: 24px; display: flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 3px; font-size: 12px; color: #2c3a4a; }
 .pt-tool .ti:hover { border-color: #8fb4dc; background: #dcebfa; }
 .pt-tool .sep { width: 1px; height: 20px; background: #b5b5b5; margin: 0 6px; }
 .pt-tool label { margin-left: auto; display: flex; align-items: center; gap: 4px; cursor: pointer; }
@@ -126,7 +126,7 @@
 .pt-modes button { border: 1px solid #9aa7b8; border-bottom: none; background: #dfe5ee; padding: 3px 14px; cursor: pointer; font-size: 12px; border-radius: 4px 4px 0 0; }
 .pt-modes button.on { background: #fff; font-weight: 600; }
 .pt-palette { display: flex; align-items: center; gap: 8px; background: linear-gradient(#e6ebf2, #cfd7e2); border-top: 1px solid #9aa7b8; padding: 5px 10px; }
-.pt-palette .cat { width: 34px; height: 30px; display: flex; align-items: center; justify-content: center; font-size: 18px; background: #fff; border: 1px solid #aab4c2; border-radius: 3px; }
+.pt-palette .cat { padding: 0 9px; height: 28px; display: flex; align-items: center; justify-content: center; font-size: 12px; white-space: nowrap; color: #2c3a4a; background: #fff; border: 1px solid #aab4c2; border-radius: 3px; }
 .pt-palette .cat.on { background: #cfe3f8; border-color: #5b8fc7; }
 .pt-palette .sep { width: 1px; height: 26px; background: #9aa7b8; }
 .pt-palette small { color: #4a5565; margin-left: auto; }

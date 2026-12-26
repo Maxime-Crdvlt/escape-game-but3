@@ -1,5 +1,5 @@
 /* COFFRE ET CLÉ USB D'URGENCE
-   Application du bureau. Déverrouille le servomoteur avec le code à 4 chiffres (4117),
+   Application du bureau. Déverrouille le servomoteur avec le code à 4 chiffres du superviseur,
    détecte la clé USB physique sur le PC et permet le Drag & Drop du fichier urgence.sh. */
 
 let coffreStatut = 'FERME';
@@ -12,7 +12,7 @@ function construireCoffre(geo) {
   corps.innerHTML = `
     <div class="coffre-panneau">
       <div class="coffre-header">
-        <div class="coffre-badge" id="coffre-badge">🔒 COFFRE PHYSIQUE : VERROUILLÉ</div>
+        <div class="coffre-badge" id="coffre-badge">COFFRE PHYSIQUE : VERROUILLÉ</div>
         <p class="coffre-desc">Module de contrôle du coffre-fort physique de la cellule Zéro-Jour.</p>
       </div>
 
@@ -30,7 +30,7 @@ function construireCoffre(geo) {
       <!-- ÉTAPE 2 : INSERTION DE LA CLÉ USB PHYSIQUE -->
       <div id="coffre-etape-usb" class="coffre-section" style="display:none">
         <div class="coffre-alerte-succes">
-          <span class="ico">🔓</span>
+          <span class="ico" data-dessin="coffre"></span>
           <div>
             <strong>Coffre déverrouillé !</strong>
             <p>Le servomoteur s'est actionné (90°). Le coffre physique est ouvert. Récupérez la clé USB physique à l'intérieur et branchez-la au PC.</p>
@@ -48,7 +48,7 @@ function construireCoffre(geo) {
           <h3>3. Injection de la procédure d'urgence</h3>
           <p class="coffre-sous-titre">Ouvrez <strong>Documents</strong>, cliquez sur <strong>Clé USB</strong>, puis glissez-déposez le fichier <strong>urgence.sh</strong> ci-dessous :</p>
           <div id="coffre-drop-zone" class="coffre-drop-zone">
-            <div class="drop-ico">📥</div>
+            <div class="drop-ico" data-dessin="usb"></div>
             <div class="drop-titre">Glissez-déposez urgence.sh ici</div>
             <div class="drop-sous">ou cliquez pour injecter directement</div>
           </div>
@@ -59,7 +59,7 @@ function construireCoffre(geo) {
       <!-- ÉTAPE 3 : PROCÉDURE CHARGÉE -->
       <div id="coffre-etape-fini" class="coffre-section" style="display:none">
         <div class="coffre-alerte-succes">
-          <span class="ico">⚡</span>
+          <span class="ico" data-dessin="script"></span>
           <div>
             <strong>Procédure urgence.sh injectée !</strong>
             <p>L'alarme générale a été déclenchée. Ouvrez l'application <strong>urgence.sh</strong> pour réparer le code à trous et couper la fuite.</p>
@@ -70,6 +70,7 @@ function construireCoffre(geo) {
     </div>
   `;
 
+  corps.querySelectorAll('[data-dessin]').forEach(e => e.appendChild(dessin(e.dataset.dessin, 'dessin grand')));
   const f = creerFenetre('coffre', 'Coffre physique & Clé USB d\'urgence', geo, corps);
   f.auOuvrir = () => {
     majAffichageCoffre();
@@ -182,7 +183,7 @@ function majAffichageCoffre() {
   const estAlarme = S.step >= S_ALARME;
 
   if (badge) {
-    badge.textContent = estOuvert ? '🔓 COFFRE PHYSIQUE : DÉVERROUILLÉ (90°)' : '🔒 COFFRE PHYSIQUE : VERROUILLÉ';
+    badge.textContent = estOuvert ? 'COFFRE PHYSIQUE : DÉVERROUILLÉ (90°)' : 'COFFRE PHYSIQUE : VERROUILLÉ';
     badge.className = 'coffre-badge ' + (estOuvert ? 'ouvert' : 'ferme');
   }
 
@@ -204,7 +205,7 @@ function majAffichageCoffre() {
     if (usbStatus && usbTexte) {
       if (detectee) {
         usbStatus.className = 'coffre-usb-status connectee';
-        usbTexte.innerHTML = `✅ <strong>Clé USB physique détectée !</strong> (${usb.lecteur || 'D:'})`;
+        usbTexte.innerHTML = `<strong>Clé USB physique détectée !</strong> (${usb.lecteur || 'D:'})`;
         if (dropCont) dropCont.style.display = 'block';
       } else {
         usbStatus.className = 'coffre-usb-status en-attente';

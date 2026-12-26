@@ -3,7 +3,7 @@
 
 let DOCS = [], PHOTOS = [], docsConnus = null;
 let docDossier = 'Documentation', docSel = null;
-const DOSSIERS = [['Documentation', '📚'], ['Rapports', '📊'], ['Mes documents', '📁'], ['Corbeille', '🗑️']];
+const DOSSIERS = [['Documentation', 'dossier'], ['Rapports', 'dossier'], ['Mes documents', 'dossier'], ['Corbeille', 'corbeille']];
 const CHEMINS = { 'Documentation': 'Documents\\Documentation', 'Rapports': 'Documents\\Rapports', 'Mes documents': 'Documents\\Perso', 'Corbeille': 'Corbeille' };
 
 async function chargerDocuments(notifier) {
@@ -23,10 +23,10 @@ async function chargerDocuments(notifier) {
 }
 
 function iconeFichier(titre) {
-  if (/\.exe$/i.test(titre)) return '⚠️';
-  if (/\.pdf/i.test(titre)) return '📕';
-  if (/\.csv$/i.test(titre)) return '📊';
-  return '📄';
+  if (/\.exe$/i.test(titre)) return 'alerte';
+  if (/\.pdf/i.test(titre)) return 'pdf';
+  if (/\.csv$/i.test(titre)) return 'fichier';
+  return 'fichier';
 }
 
 function construireExplorateur(geo) {
@@ -52,14 +52,15 @@ function dessinerExplorateur() {
   const dossiersPresents = new Set(DOCS.map(d => d.dossier));
   for (const nom of dossiersPresents) {
     if (!listeDossiers.some(x => x[0] === nom)) {
-      listeDossiers.push([nom, '💾']);
+      listeDossiers.push([nom, 'usb']);
     }
   }
 
   for (const [nom, ico] of listeDossiers) {
     const n = DOCS.filter(d => d.dossier === nom).length;
     const li = el('div', 'expl-dossier' + (nom === docDossier ? ' sel' : ''));
-    li.append(el('div', '', ico + ' ' + nom), el('span', 'n', String(n)));
+    const titre = el('div', '', nom); titre.prepend(dessin(ico, 'dessin petit'));
+    li.append(titre, el('span', 'n', String(n)));
     li.onclick = () => { docDossier = nom; docSel = null; dessinerExplorateur(); $('expl-vue').innerHTML = '<div class="expl-vide">Sélectionnez un fichier.</div>'; };
     arbre.appendChild(li);
   }
@@ -68,7 +69,7 @@ function dessinerExplorateur() {
   if (!fichiers.length) liste.appendChild(el('div', 'expl-vide', 'Dossier vide.'));
   for (const f of fichiers) {
     const it = el('div', 'expl-fichier' + (docSel === f.id ? ' sel' : ''));
-    it.append(el('span', 'ic', iconeFichier(f.titre)), el('span', '', f.titre));
+    it.append(dessin(iconeFichier(f.titre), 'dessin petit'), el('span', '', f.titre));
     it.setAttribute('draggable', 'true');
     it.ondragstart = (e) => {
       e.dataTransfer.setData('text/plain', f.titre);
@@ -90,7 +91,7 @@ function lireDoc(id) {
   const pre = el('pre', '', f.texte);
   if (/\.pdf/i.test(f.titre)) { const p = el('div', 'papier'); p.appendChild(pre); v.appendChild(p); } else v.appendChild(pre);
   if (f.titre === 'urgence.sh') {
-    const b = el('button', 'btn-injecter-usb', '⚡ Glisser ou Injecter dans le Coffre');
+    const b = el('button', 'btn-injecter-usb', 'Glisser ou injecter dans le Coffre');
     b.onclick = () => {
       if (typeof coffreInjecterFichier === 'function') {
         coffreInjecterFichier('urgence.sh');

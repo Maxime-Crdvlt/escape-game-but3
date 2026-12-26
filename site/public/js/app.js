@@ -82,7 +82,7 @@ function etapeFranchie(step) {
   if (step === S_IP) toast('Carte réseau déverrouillée', 'Le pirate garde un relais dans le réseau. Ouvrez la Carte réseau (cliquez sur une machine), ou tapez scan et netstat.', 'ok');
   else if (step === S_PIVOT) { toast('Relais coupé', 'Les 4 serveurs sont corrompus : l\'application Baie serveurs s\'ouvre, redémarrez-les avec les boutons de la baie.', 'ok'); fenetres.baie.ouvrir(); }
   else if (step === S_SERVEURS) toast('Base de données accessible', 'Tapez bd dans le terminal. Le guide SQL est dans Documents.', 'ok');
-  else if (step === S_AUTH) { toast('Superviseur authentifié', 'Le code 4117 est validé. L\'application Coffre d\'urgence s\'ouvre pour déverrouiller la clé USB.', 'ok'); fenetres.coffre.ouvrir(); }
+  else if (step === S_AUTH) { toast('Superviseur identifié', 'Entrez son identifiant dans le Coffre d\'urgence pour déverrouiller la clé USB.', 'ok'); fenetres.coffre.ouvrir(); }
   else if (step === S_ALARME) toast('ALARME GÉNÉRALE', 'La procédure d\'arrêt est corrompue : ouvrez urgence.sh dans l\'éditeur.', 'alerte');
   else if (step === S_SCRIPT) toast('Kill switch armé', 'La procédure est réparée. Appuyez sur le bouton ARRÊT de la baie !', 'ok');
 }
@@ -237,25 +237,25 @@ function majTaches(actif) {
 /*  BUREAU : icônes et fenêtres                                            */
 /* ====================================================================== */
 const ICONES = [
-  { id: 'terminal', emoji: '⌨️', nom: 'TERMINAL L.E.R.N.A', ouvre: () => fenetres.terminal.ouvrir() },
-  { id: 'mail', emoji: '✉️', nom: 'Messagerie', badge: true, ouvre: () => fenetres.mail.ouvrir() },
-  { id: 'docs', emoji: '📁', nom: 'Documents', ouvre: () => ouvrirDocuments('Documentation') },
-  { id: 'reseau', emoji: '🕸️', nom: 'Carte réseau', minStep: S_IP, raison: 'Module verrouillé : isolez d\'abord la menace (commande cibler).', ouvre: () => fenetres.reseau.ouvrir() },
-  { id: 'baie', emoji: '🗄️', nom: 'Baie serveurs', minStep: S_PIVOT, raison: 'Supervision indisponible : coupez d\'abord le relais du pirate.', ouvre: () => fenetres.baie.ouvrir() },
-  { id: 'coffre', emoji: '🔐', nom: 'Coffre d\'urgence', minStep: S_SUSPECT, raison: 'Coffre verrouillé : identifiez d\'abord l\'employé piégé.', ouvre: () => fenetres.coffre.ouvrir() },
-  { id: 'script', emoji: '📝', nom: 'urgence.sh', minStep: S_ALARME, raison: 'Fichier protégé : il faut d\'abord lancer le script d\'urgence.', ouvre: () => fenetres.script.ouvrir() },
-  { id: 'photos', emoji: '🖼️', nom: 'Photos', ouvre: () => fenetres.photos.ouvrir() },
-  { id: 'web', emoji: '🌐', nom: 'Navigateur', ouvre: () => fenetres.nav.ouvrir() },
-  { id: 'corbeille', emoji: '🗑️', nom: 'Corbeille', ouvre: () => ouvrirDocuments('Corbeille') },
-  { id: 'pdf', emoji: '📄', nom: 'Rapport_T3.pdf', ouvre: () => ouvrirDocuments('Rapports', 'rapport-t3') },
-  { id: 'calc', emoji: '🧮', nom: 'Calculatrice', ouvre: () => fenetres.calc.ouvrir() },
+  { id: 'terminal', dessin: 'terminal', nom: 'TERMINAL L.E.R.N.A', ouvre: () => fenetres.terminal.ouvrir() },
+  { id: 'mail', dessin: 'mail', nom: 'Messagerie', badge: true, ouvre: () => fenetres.mail.ouvrir() },
+  { id: 'docs', dessin: 'dossier', nom: 'Documents', ouvre: () => ouvrirDocuments('Documentation') },
+  { id: 'reseau', dessin: 'reseau', nom: 'Carte réseau', minStep: S_IP, raison: 'Module verrouillé : isolez d\'abord la menace (commande cibler).', ouvre: () => fenetres.reseau.ouvrir() },
+  { id: 'baie', dessin: 'baie', nom: 'Baie serveurs', minStep: S_PIVOT, raison: 'Supervision indisponible : coupez d\'abord le relais du pirate.', ouvre: () => fenetres.baie.ouvrir() },
+  { id: 'coffre', dessin: 'coffre', nom: 'Coffre d\'urgence', minStep: S_SUSPECT, raison: 'Coffre verrouillé : identifiez d\'abord l\'employé piégé.', ouvre: () => fenetres.coffre.ouvrir() },
+  { id: 'script', dessin: 'script', nom: 'urgence.sh', minStep: S_ALARME, raison: 'Fichier protégé : il faut d\'abord lancer le script d\'urgence.', ouvre: () => fenetres.script.ouvrir() },
+  { id: 'photos', dessin: 'photos', nom: 'Photos', ouvre: () => fenetres.photos.ouvrir() },
+  { id: 'web', dessin: 'web', nom: 'Navigateur', ouvre: () => fenetres.nav.ouvrir() },
+  { id: 'corbeille', dessin: 'corbeille', nom: 'Corbeille', ouvre: () => ouvrirDocuments('Corbeille') },
+  { id: 'pdf', dessin: 'pdf', nom: 'Rapport_T3.pdf', ouvre: () => ouvrirDocuments('Rapports', 'rapport-t3') },
+  { id: 'calc', dessin: 'calc', nom: 'Calculatrice', ouvre: () => fenetres.calc.ouvrir() },
 ];
 
 function construireBureau() {
   const grille = $('icones');
   for (const i of ICONES) {
     const d = el('div', 'icon'); d.id = 'ico-' + i.id;
-    d.append(el('div', 'emoji', i.emoji), document.createTextNode(i.nom));
+    d.append(dessin(i.dessin, 'dessin grand'), document.createTextNode(i.nom));
     if (i.badge) d.appendChild(el('span', 'badge'));
     d.appendChild(el('span', 'cadenas'));
     d.onclick = () => {
@@ -289,7 +289,7 @@ function majIcones() {
     if (!d) continue;
     const verrou = i.minStep && S.step < i.minStep;
     d.classList.toggle('verrou', !!verrou);
-    d.querySelector('.cadenas').textContent = verrou ? '🔒' : '';
+    d.querySelector('.cadenas').replaceChildren(...(verrou ? [dessin('cadenas')] : []));
   }
   majBadge();
 }
@@ -352,10 +352,10 @@ async function demanderIndice() {
   const b = $('btn-indice');
   if (!confirmerIndice) {
     b.textContent = 'Confirmer : +5 % de fuite';
-    confirmerIndice = setTimeout(() => { confirmerIndice = null; b.textContent = '💡 Indice'; }, 3500);
+    confirmerIndice = setTimeout(() => { confirmerIndice = null; b.textContent = 'Indice'; }, 3500);
     return;
   }
-  clearTimeout(confirmerIndice); confirmerIndice = null; b.textContent = '💡 Indice';
+  clearTimeout(confirmerIndice); confirmerIndice = null; b.textContent = 'Indice';
   try {
     const d = await action('indice');
     appliquerEtat(d);
@@ -465,7 +465,7 @@ function lireMail(id) {
   const lus = mailsLus(); lus.add(id); memo.ecrire('lerna_lus', [...lus]);
   const z = $('mail-lecture'); z.innerHTML = '';
   z.append(el('h2', '', m.sujet), el('div', 'meta', 'De : ' + m.de + '   ·   ' + m.heure), el('div', 'corps', m.texte));
-  if (m.pj) z.appendChild(el('div', 'pj', '📎 ' + m.pj));
+  if (m.pj) z.appendChild(el('div', 'pj', 'Pièce jointe : ' + m.pj));
   dessinerMails(); majBadge();
 }
 

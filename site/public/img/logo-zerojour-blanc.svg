@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Logo de la cellule Zéro-Jour, version blanche sur fond transparent : pour les écrans. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="8" y="8" width="224" height="224" fill="none" stroke="#ffffff" stroke-width="12"/>
+  <path fill="#ffffff" fill-rule="evenodd" d="M120 30c34 0 54 29 54 68s-20 68-54 68-54-29-54-68 20-68 54-68zm0 26c-16 0-25 16-25 42s9 42 25 42 25-16 25-42-9-42-25-42z"/>
+  <path fill="#ffffff" d="M167 30l20 14-114 138-20-14z"/>
+  <text x="120" y="212" text-anchor="middle" textLength="188" lengthAdjust="spacingAndGlyphs" font-family="Bahnschrift, 'Arial Narrow', Arial, sans-serif" font-weight="700" font-size="28" fill="#ffffff">CELLULE ZÉRO-JOUR</text>
+</svg>

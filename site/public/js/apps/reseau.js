@@ -37,12 +37,12 @@ const PICTOS_PT = {
 function construireReseau(geo) {
   const corps = el('div', 'pt');
   corps.innerHTML = `<div class="pt-menu"><span>File</span><span>Edit</span><span>Options</span><span>View</span><span>Tools</span><span>Extensions</span><span>Window</span><span>Help</span></div>
-    <div class="pt-tool"><span class="ti">📄</span><span class="ti">📂</span><span class="ti">💾</span><span class="ti">🖨️</span><span class="sep"></span><span class="ti">🔍</span><span class="ti">✋</span><span class="ti">🗑️</span><span class="ti">✉️</span><span class="sep"></span><span class="pt-titre">Logical · DGSI-Reseau.pkt</span>
+    <div class="pt-tool"><span class="ti">New</span><span class="ti">Open</span><span class="ti">Save</span><span class="ti">Print</span><span class="sep"></span><span class="ti">Zoom</span><span class="ti">Move</span><span class="ti">Delete</span><span class="ti">PDU</span><span class="sep"></span><span class="pt-titre">Logical · DGSI-Reseau.pkt</span>
       <label><input type="checkbox" id="pt-dep" checked> Afficher les dépendances</label></div>
     <div class="pt-body"><div class="pt-travail" id="pt-travail"><svg id="reseau-svg" viewBox="0 0 ${PT_W} ${PT_H}" preserveAspectRatio="xMidYMid meet"></svg><div class="pt-dialog" id="pt-dialog"></div></div>
       <div class="pt-sim" id="pt-sim"><div class="pt-sim-titre">Simulation Panel · Event List</div><div class="pt-sim-liste"><table><thead><tr><th>Temps</th><th>De</th><th>Vers</th><th>Type</th></tr></thead><tbody id="pt-events"></tbody></table></div></div></div>
     <div class="pt-modes"><button id="pt-realtime" class="on">Realtime</button><button id="pt-simulation">Simulation</button></div>
-    <div class="pt-palette"><span class="cat on">📡</span><span class="cat">🔀</span><span class="cat">🖥️</span><span class="cat">☁️</span><span class="cat">🔌</span><span class="sep"></span><small>Cliquez sur un équipement pour l'ouvrir : onglets Config et CLI</small></div>
+    <div class="pt-palette"><span class="cat on">Network</span><span class="cat">Switches</span><span class="cat">End Devices</span><span class="cat">Cloud</span><span class="cat">Cables</span><span class="sep"></span><small>Cliquez sur un équipement pour l'ouvrir : onglets Config et CLI</small></div>
     <div class="pt-etat"><span id="pt-heure">Time: 00:00:00</span><span>Power Cycle Devices</span><span>Fast Forward Time</span></div>`;
   const f = creerFenetre('reseau', 'Simulateur réseau - DGSI-Reseau.pkt', geo, corps);
   f.auOuvrir = () => { chargerReseau(); clearInterval(ptTimer); ptTimer = setInterval(() => { if (f.ouverte && !f.reduite) chargerReseau(); }, 2000); };

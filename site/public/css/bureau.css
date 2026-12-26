@@ -22,7 +22,7 @@
             background: radial-gradient(ellipse at 20% 15%, rgba(44, 121, 160, .55), transparent 55%),
                         radial-gradient(ellipse at 85% 85%, rgba(22, 198, 12, .12), transparent 50%),
                         linear-gradient(135deg, #0b1620, #12303f 60%, #0b1620); }
-        #desktop::before { content: 'DGSI'; position: absolute; right: 6%; bottom: 14%; font-size: 150px; font-weight: 800; letter-spacing: 14px; color: rgba(255, 255, 255, .035); pointer-events: none; }
+        #desktop::before { content: ''; position: absolute; right: 6%; bottom: 14%; width: 260px; height: 260px; background: url('/img/logo-zerojour-blanc.svg') center / contain no-repeat; opacity: .07; pointer-events: none; }
         .icon-grid { position: absolute; top: 0; left: 0; bottom: 48px; padding: 10px; display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start; gap: 4px; }
         .icon { position: relative; width: 92px; padding: 8px 4px; text-align: center; cursor: pointer; color: white; text-shadow: 1px 1px 2px black; font-size: 12px; border-radius: 6px; border: 1px solid transparent; }
         .icon:hover { background: rgba(255, 255, 255, .15); border-color: rgba(255, 255, 255, .2); }
@@ -179,3 +179,14 @@
         #fin select, #fin input[type="text"] { font: inherit; background: #0d141c; color: white; border: 1px solid rgba(255, 255, 255, .25); border-radius: 8px; padding: 7px 9px; }
         #fin input[type="text"] { width: 100%; box-sizing: border-box; margin-bottom: 10px; }
         #fin .retour { margin-top: 8px; color: var(--jaune); }
+
+        /* Icônes dessinées (js/icones.js) */
+        .dessin { display: inline-block; line-height: 0; vertical-align: middle; }
+        .dessin svg { width: 100%; height: 100%; }
+        .dessin.grand { width: 44px; height: 44px; }
+        .dessin.petit { width: 18px; height: 18px; margin-right: 6px; flex: none; }
+        .icon .dessin.grand { display: block; margin: 0 auto 3px; filter: drop-shadow(1px 2px 1px rgba(0, 0, 0, .45)); }
+        .icon .cadenas .dessin { width: 18px; height: 18px; }
+        #fin .debrief-equipe { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 14px; }
+        #fin .debrief-equipe input[type="text"] { width: 240px; margin: 0; }
+        #fin .debrief-equipe .retour { flex-basis: 100%; margin: 0; }

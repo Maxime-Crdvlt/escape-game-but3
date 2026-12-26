@@ -68,6 +68,15 @@
   </div>
 
   <div class="card">
+    <div class="label">Message aux joueurs (s'affiche sur leur écran)</div>
+    <div class="actions" style="margin-top:8px">
+      <input id="message" type="text" maxlength="200" placeholder="Écrivez un message..." style="flex:1; min-width:220px; width:auto">
+      <button id="envoyer-message">Envoyer</button>
+    </div>
+    <div class="actions" id="messages-types"></div>
+  </div>
+
+  <div class="card">
     <div class="label">Adresses à ouvrir sur les autres appareils (même Wi-Fi que le PC)</div>
     <div id="adresses" style="margin-top:6px; line-height:1.9">-</div>
   </div>
@@ -111,6 +120,13 @@
   </div>
 
   <div class="card">
+    <div class="label" style="margin-bottom:6px">Avis des joueurs</div>
+    <div id="avis-resume" class="petit">-</div>
+    <ul id="avis-textes" style="margin:8px 0 0; padding-left:18px; font-size:14px"></ul>
+    <div class="actions" style="margin-top:10px"><button id="avis-csv">⬇ Exporter les avis en CSV</button></div>
+  </div>
+
+  <div class="card">
     <div class="label" style="margin-bottom:6px">Journal de la partie</div>
     <table><tbody id="journal"></tbody></table>
   </div>
@@ -130,8 +146,8 @@ function verrouiller(d) {
   $('phase').textContent = NOMS[d.phase] || d.phase;
   $('phase').className = 'big phase-' + d.phase;
   for (const id of ['restant', 'leak', 'ordre', 'adresses']) $(id).textContent = '-';
-  for (const id of ['rab', 'indices', 'resume']) $(id).textContent = '';
-  for (const id of ['objectifs', 'journal', 'histo-lignes']) $(id).innerHTML = '';
+  for (const id of ['rab', 'indices', 'resume', 'avis-resume']) $(id).textContent = '';
+  for (const id of ['objectifs', 'journal', 'histo-lignes', 'avis-textes']) $(id).innerHTML = '';
   $('fill').style.width = '0';
   for (const id of ['d-carte', 'd-pont', 'd-tel']) $(id).className = 'dot';
   $('adresses').dataset.ip = '';
@@ -169,7 +185,7 @@ function render(d) {
     $('adresses').innerHTML = '';
     if (!d.ip_lan) { $('adresses').textContent = 'Adresse du PC introuvable : le PC est-il connecté au Wi-Fi ? (commande ipconfig)'; }
     else {
-      for (const [nom, chemin] of [['Téléphone de Kovac (joueurs)', '/telephone.html'], ['Jeu (un deuxième écran, au besoin)', '/'], ['Cette page (Game Master)', '/gm.html']]) {
+      for (const [nom, chemin] of [['Téléphone de Kovac (joueurs)', '/telephone.html'], ['Écran d\'équipe (autres joueurs, public)', '/equipe.html'], ['Jeu (un deuxième écran, au besoin)', '/'], ['Cette page (Game Master)', '/gm.html']]) {
         const url = 'http://' + d.ip_lan + ':' + d.port + chemin;
         const l = document.createElement('div'); l.append(nom + ' : ');
         const a = document.createElement('a'); a.href = url; a.textContent = url; a.style.cssText = 'color:var(--blue); font-family:Consolas,monospace; font-size:16px'; l.appendChild(a);
@@ -230,6 +246,11 @@ async function chargerHistorique() {
   let h;
   try { h = await (await fetch('gm.php?historique=1', { headers: entetes() })).json(); } catch (e) { return; }
   if (h.verrouille) return;
+  const a = h.avis;
+  $('avis-resume').textContent = a.nb ? a.nb + ' avis · amusement ' + a.plaisir + '/5 · difficulté ' + a.difficulte + '/5 · appris ' + a.appris + '/5' +
+    (a.bloque ? ' · épreuve la plus bloquante : ' + a.bloque.objectif + ' (' + a.bloque.nb + ')' : '') : 'Aucun avis pour l\'instant.';
+  $('avis-textes').innerHTML = '';
+  for (const c of a.commentaires) { const li = document.createElement('li'); li.textContent = c; $('avis-textes').appendChild(li); }
   const s = h.resume;
   $('resume').textContent = s.parties + ' partie' + (s.parties > 1 ? 's' : '') + ' : ' + s.victoires + ' victoire(s), ' + s.defaites + ' défaite(s), ' + s.abandons + ' abandon(s)' +
     (s.meilleur !== null ? ' · record ' + mmss(s.meilleur) + ', temps moyen des victoires ' + mmss(s.moyenne) : '') +
@@ -251,13 +272,28 @@ $('histo-effacer').addEventListener('click', async () => {
   chargerHistorique();
 });
 
-$('histo-csv').addEventListener('click', async () => {
-  const r = await fetch('gm.php?export=csv', { headers: entetes() });
+async function exporter(quoi, fichier) {
+  const r = await fetch('gm.php?export=' + quoi, { headers: entetes() });
   if (!(r.headers.get('content-type') || '').startsWith('text/csv')) { $('msg').textContent = 'Entrez le code Game Master.'; return; }
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(await r.blob()); a.download = 'historique_lerna.csv'; a.click();
+  a.href = URL.createObjectURL(await r.blob()); a.download = fichier; a.click();
   URL.revokeObjectURL(a.href);
-});
+}
+$('histo-csv').addEventListener('click', () => exporter('csv', 'historique_lerna.csv'));
+$('avis-csv').addEventListener('click', () => exporter('avis', 'avis_lerna.csv'));
+
+/* --- Messages aux joueurs : saisie libre ou phrases toutes prêtes --- */
+async function envoyerMessage(texte) {
+  if (!texte.trim()) return;
+  await envoyer({ action: 'message', texte });
+  if (!$('msg').textContent) { $('message').value = ''; $('msg').textContent = 'Message envoyé aux joueurs.'; }
+}
+$('envoyer-message').addEventListener('click', () => envoyerMessage($('message').value));
+$('message').addEventListener('keydown', e => { if (e.key === 'Enter') envoyerMessage($('message').value); });
+for (const texte of ['Partagez vos découvertes entre vous.', 'Regardez bien autour du poste de travail.', 'La documentation peut vous aider.', 'Il vous reste 10 minutes.', 'Vous pouvez demander un indice.']) {
+  const b = document.createElement('button'); b.textContent = texte; b.onclick = () => envoyerMessage(texte);
+  $('messages-types').appendChild(b);
+}
 
 /* Le code reste saisi quand on recharge l'onglet (et seulement dans cet onglet). */
 try { $('pin').value = sessionStorage.getItem('lerna_gm_pin') || ''; } catch (e) { /* stockage indisponible */ }

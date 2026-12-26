@@ -144,7 +144,8 @@
         @keyframes alarme { 50% { box-shadow: inset 0 0 0 6px rgba(255, 0, 0, .25), inset 0 0 60px rgba(255, 0, 0, .15); } }
         #fin { position: absolute; inset: 0; z-index: 1500; display: none; align-items: center; justify-content: center; background: rgba(0, 10, 5, .93); color: white; text-align: center; }
         #fin.defaite { background: rgba(25, 0, 0, .94); }
-        #fin .boite { max-width: 640px; padding: 20px; }
+        #fin .boite { max-width: 640px; margin: auto; padding: 20px; }
+        #fin { overflow-y: auto; scrollbar-color: rgba(255, 255, 255, .25) transparent; }
         #fin h1 { font-size: 44px; margin: 0 0 6px; letter-spacing: 4px; color: var(--vert); }
         #fin.defaite h1 { color: #ff4d4d; }
         #fin .grade { font-size: 22px; margin-bottom: 20px; color: var(--jaune); }
@@ -156,3 +157,25 @@
         #fin .comp { font-size: 12px; opacity: .85; margin-bottom: 18px; line-height: 2; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
         #fin .comp i { font-style: normal; background: rgba(255, 255, 255, .12); border-radius: 12px; padding: 3px 10px; white-space: nowrap; }
         #fin .rejouer { font-size: 14px; opacity: .9; }
+
+        /* Message du Game Master */
+        .toast.gm { border-left-color: #ffb020; font-size: 15px; }
+
+        /* Débrief et questionnaire sous l'écran de fin */
+        #fin .debrief-boutons { display: flex; gap: 10px; justify-content: center; margin-bottom: 14px; }
+        #fin button { font: inherit; font-size: 14px; color: white; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .25); border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+        #fin button:hover { background: rgba(255, 255, 255, .24); }
+        #fin .debrief-lecons, #fin .debrief-avis { display: none; text-align: left; background: rgba(255, 255, 255, .06); border-radius: 10px; padding: 14px; margin-bottom: 16px; font-size: 14px; }
+        #fin .lecon { padding: 6px 0; border-top: 1px solid rgba(255, 255, 255, .1); }
+        #fin .lecon:first-child { border-top: none; }
+        #fin .lecon b { display: block; color: var(--jaune); font-size: 13px; }
+        #fin .debrief-avis p { margin: 0 0 10px; opacity: .8; }
+        #fin .question { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+        #fin .notes { display: flex; align-items: center; gap: 5px; }
+        #fin .notes small { opacity: .7; min-width: 70px; }
+        #fin .notes small:first-child { text-align: right; }
+        #fin .notes button { width: 34px; padding: 6px 0; }
+        #fin .notes button.choisi, #fin button.envoyer { background: var(--vert); border-color: var(--vert); color: black; font-weight: 700; }
+        #fin select, #fin input[type="text"] { font: inherit; background: #0d141c; color: white; border: 1px solid rgba(255, 255, 255, .25); border-radius: 8px; padding: 7px 9px; }
+        #fin input[type="text"] { width: 100%; box-sizing: border-box; margin-bottom: 10px; }
+        #fin .retour { margin-top: 8px; color: var(--jaune); }

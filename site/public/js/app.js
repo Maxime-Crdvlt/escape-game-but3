@@ -38,6 +38,7 @@ const NOMS_SERVEURS = { routeur: 'ROUTEUR-DGSI', bd: 'SRV-BD', archives: 'SRV-AR
 let S = { step: -1, phase: 'attente', leak: 0, restant: null, serveurs: [], nb_mails: 0, nb_docs: 0, logged: false, pass_ok: false };
 let restantRef = { valeur: null, t: 0 };
 let bureauOuvert = false;
+let dernierMessage = 0;   // dernier message du Game Master déjà affiché
 
 function appliquerEtat(d) {
   if (!d || d.leak === undefined) return;
@@ -59,6 +60,10 @@ function appliquerEtat(d) {
   majIntro(d.intro);
   majVideo(d.video);
   if (bureauOuvert) majMission(!premiere && d.step !== avant.step);
+  if (bureauOuvert && d.message_gm && d.message_gm.n !== dernierMessage) {
+    dernierMessage = d.message_gm.n;
+    toast('Commandant Riad', d.message_gm.texte, 'gm', 60000);
+  }
 
   if (bureauOuvert && !premiere) {
     if (d.step > avant.step) etapeFranchie(d.step);
@@ -505,7 +510,9 @@ function ecranDeFin(d) {
   }
   const comp = el('div', 'comp'); comp.append(document.createTextNode('Compétences du BUT mobilisées : '));
   for (const c of COMPETENCES) comp.appendChild(el('i', '', c));
-  boite.append(comp, el('div', 'rejouer', 'Appuyez sur le bouton DÉMARRAGE de la baie pour une nouvelle partie.'));
+  boite.append(comp);
+  ajouterDebrief(boite, d);
+  boite.append(el('div', 'rejouer', 'Appuyez sur le bouton DÉMARRAGE de la baie pour une nouvelle partie.'));
   f.appendChild(boite);
 }
 

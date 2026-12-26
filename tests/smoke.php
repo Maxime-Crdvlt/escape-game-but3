@@ -223,6 +223,19 @@ check('le résumé de l\'historique est cohérent', $h['resume']['parties'] >= 1
 $csv = (string) file_get_contents("$racine/gm.php?export=csv", false, stream_context_create(['http' => ['header' => "X-GM-Pin: $pin\r\n"]]));
 check('l\'export CSV contient la partie', str_contains($csv, 'victoire') && str_contains($csv, 'duree_s'));
 
+echo "\n-- Débrief, avis et messages --\n";
+$r = call('__state');
+check('débrief : les 10 leçons après une victoire', count($r['lecons'] ?? []) === 10 && $r['lecons'][5]['texte'] !== '', json_encode($r['lecons'] ?? null));
+$nb = lire("$racine/gm.php?historique=1")['avis']['nb'];
+$r = act('avis', ['plaisir' => 5, 'difficulte' => 3, 'appris' => 4, 'bloque' => 5, 'commentaire' => 'test automatique']);
+check('avis des joueurs enregistré', ($r['ok'] ?? false) === true, json_encode($r));
+$h = lire("$racine/gm.php?historique=1");
+check('le Game Master voit l\'avis', $h['avis']['nb'] === $nb + 1 && in_array('test automatique', $h['avis']['commentaires'], true), json_encode($h['avis']));
+$csv = (string) file_get_contents("$racine/gm.php?export=avis", false, stream_context_create(['http' => ['header' => "X-GM-Pin: $pin\r\n"]]));
+check('export CSV des avis', str_contains($csv, 'test automatique') && str_contains($csv, 'plaisir_1a5'));
+gm('message', ['texte' => 'Bravo à tous']);
+check('le message du Game Master arrive chez les joueurs', (call('__state')['message_gm']['texte'] ?? '') === 'Bravo à tous');
+
 echo "\n-- Page Game Master sans le code --\n";
 $anonyme = json_decode((string) file_get_contents("$racine/gm.php"), true);
 check('sans code : la phase seulement, ni ordre des serveurs ni journal', ($anonyme['verrouille'] ?? false) === true && array_keys($anonyme) === ['phase', 'verrouille'], json_encode($anonyme));
@@ -230,6 +243,10 @@ $h = json_decode((string) file_get_contents("$racine/gm.php?historique=1"), true
 check('sans code : pas d\'historique', !isset($h['parties']), json_encode($h));
 $csv = (string) file_get_contents("$racine/gm.php?export=csv");
 check('sans code : pas d\'export', !str_contains($csv, 'duree_s'), substr($csv, 0, 80));
+$csv = (string) file_get_contents("$racine/gm.php?export=avis");
+check('sans code : pas d\'export des avis', !str_contains($csv, 'plaisir_1a5'), substr($csv, 0, 80));
+$r = post("$racine/gm.php", ['action' => 'message', 'texte' => 'pirate', 'pin' => 'faux']);
+check('sans code : pas de message aux joueurs', isset($r['error']), json_encode($r));
 
 echo "\n-- Divers --\n";
 $r = call('reset');

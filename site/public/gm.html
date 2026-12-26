@@ -72,10 +72,10 @@
     <div class="card">
       <div class="label">Réglages (avant une partie)</div>
       <div class="actions" style="margin-top:8px">
-        <label>Durée <select id="opt-mode"><option value="normal">30 min, 10 objectifs</option><option value="court">15 min, mode court (JPO)</option></select></label>
+        <label>Formule <select id="opt-mode"><option value="choix">les joueurs choisissent</option><option value="court">Découverte, 15 min</option><option value="normal">Normal, 30 min</option><option value="expert">Expert, 25 min</option></select></label>
         <label>Réponses <select id="opt-codes"><option value="variables">changent à chaque partie</option><option value="fixes">toujours les mêmes</option></select></label>
       </div>
-      <div class="petit" style="margin-top:6px">Le mode court résout tout seul le relais et les deux questions SQL, et remplit 6 trous du script.</div>
+      <div class="petit" style="margin-top:6px">Découverte résout tout seul le relais et les deux questions SQL, et remplit 6 trous du script. Expert retire l'aide « Où chercher ».</div>
     </div>
     <div class="card">
       <div class="label">Réponses de cette partie</div>
@@ -284,7 +284,7 @@ async function chargerHistorique() {
     const tr = document.createElement('tr');
     const [nom, couleur] = ISSUES[p.issue] || [p.issue, 'var(--txt)'];
     const objectif = p.objectif >= 10 ? 'Terminé' : (p.objectif + 1) + '/10 : ' + (h.objectifs[p.objectif] || '');
-    const cells = [new Date(p.debut * 1000).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }), nom, mmss(p.duree) + (p.mode === 'court' ? ' (court)' : ''), p.jauge + ' %', p.indices, p.erreurs, objectif, p.equipe || ''];
+    const cells = [new Date(p.debut * 1000).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }), nom, mmss(p.duree) + ({ court: ' (Découverte)', expert: ' (Expert)' }[p.mode] || ''), p.jauge + ' %', p.indices, p.erreurs, objectif, p.equipe || ''];
     cells.forEach((c, i) => { const td = document.createElement('td'); td.textContent = c; if (i === 1) td.style.color = couleur; td.style.width = 'auto'; td.style.fontWeight = i === 1 ? '600' : '400'; tr.appendChild(td); });
     tb.appendChild(tr);
   }

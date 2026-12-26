@@ -49,7 +49,7 @@ function gm_state(): array
         'port'     => (int) ($_SERVER['SERVER_PORT'] ?? 8000),
         'events'   => events_last(30),
         'mode'     => game_mode(),
-        'options'  => ['mode' => state_get('option_mode', 'normal'), 'codes' => state_get('option_codes', 'variables')],
+        'options'  => ['mode' => state_get('option_mode', 'choix'), 'codes' => state_get('option_codes', 'variables')],
         'reponses' => [
             'Mot de passe' => MOT_DE_PASSE, 'PIN du téléphone' => codes()['pin'], 'IP du pirate' => codes()['ip'],
             'Port du relais' => codes()['port'], 'ID de l\'employé piégé' => codes()['suspect'], 'ID superviseur et coffre' => codes()['superviseur'],
@@ -135,7 +135,7 @@ try {
                 break;
             case 'options':     // réglages gardés d'une partie à l'autre ; pas pendant une partie, les réponses changeraient en route
                 if (in_array(game_phase(), ['jeu', 'alarme'], true)) { http_response_code(409); echo json_encode(['error' => 'Une partie est en cours : terminez-la ou remettez à zéro avant de changer les réglages.'], JSON_UNESCAPED_UNICODE); exit; }
-                if (in_array($in['mode'] ?? '', ['normal', 'court'], true)) state_set('option_mode', $in['mode']);
+                if (in_array($in['mode'] ?? '', ['choix', 'court', 'normal', 'expert'], true)) state_set('option_mode', $in['mode']);
                 if (in_array($in['codes'] ?? '', ['variables', 'fixes'], true)) state_set('option_codes', $in['codes']);
                 break;
             case 'message':

@@ -153,6 +153,6 @@
         #fin .stat { background: rgba(255, 255, 255, .08); border-radius: 8px; padding: 12px 6px; }
         #fin .stat b { display: block; font-size: 26px; font-variant-numeric: tabular-nums; }
         #fin .stat span { font-size: 12px; opacity: .75; }
-        #fin .comp { font-size: 12px; opacity: .85; margin-bottom: 18px; line-height: 2; }
-        #fin .comp i { font-style: normal; background: rgba(255, 255, 255, .12); border-radius: 12px; padding: 3px 10px; margin: 0 3px; white-space: nowrap; }
+        #fin .comp { font-size: 12px; opacity: .85; margin-bottom: 18px; line-height: 2; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
+        #fin .comp i { font-style: normal; background: rgba(255, 255, 255, .12); border-radius: 12px; padding: 3px 10px; white-space: nowrap; }
         #fin .rejouer { font-size: 14px; opacity: .9; }

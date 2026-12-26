@@ -4,6 +4,7 @@
 
 $dbFile = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'lerna_test_' . getmypid() . '.sqlite';
 putenv('LERNA_DB=' . $dbFile);
+putenv('LERNA_CODES=fixes');   // les tests connaissent les réponses ; les codes variables sont testés à part
 require __DIR__ . '/../site/src/game.php';
 
 $fails = 0;
@@ -254,6 +255,44 @@ for ($i = 0; $i < 20; $i++) game_avis_ajouter($avis);
 check('nombre d\'avis limité par partie', game_avis_resume()['nb'] === AVIS_MAX_PAR_PARTIE, (string) game_avis_resume()['nb']);
 check('une leçon par objectif', array_keys(lecons()) === array_keys(objectifs()));
 game_reset('test');
+
+/* ---- Mode court (JPO) ---- */
+game_reset('test');
+state_set('option_mode', 'court');
+check('mode court : 15 min', game_mode() === 'court' && game_duree() === DUREE_COURTE);
+game_login(); game_unlock(S_2FA); game_unlock(S_IP);
+check('le relais est résolu tout seul, avec un message aux joueurs', game_step() === S_PIVOT && str_contains(game_message()['texte'] ?? '', 'relais'), game_step() . ' ' . json_encode(game_message()));
+check('la vidéo de l\'objectif sauté n\'est pas montrée', in_array('prevention-2', game_videos_vues(), true));
+game_unlock(S_SERVEURS);
+check('les deux questions SQL sont sautées : on arrive au coffre', game_step() === S_AUTH, (string) game_step());
+state_set('option_mode', 'normal');
+check('changer le réglage ne change pas la partie en cours', game_mode() === 'court');
+game_reset('test');
+check('la partie suivante reprend le réglage', game_mode() === 'normal' && game_duree() === DUREE_PARTIE);
+game_login(); game_unlock(S_2FA); game_unlock(S_IP);
+check('en mode normal rien n\'est sauté', game_step() === S_IP);
+
+/* ---- Nom d'équipe et palmarès ---- */
+check('pas de nom d\'équipe avant la victoire', game_nommer_equipe('Les Zéros') !== null);
+game_victory('test');
+check('un nom vide est refusé', game_nommer_equipe('   ') !== null);
+check('l\'équipe gagnante entre au palmarès de son mode', game_nommer_equipe("Les Zéros\nJour " . str_repeat('x', 60)) === null
+    && preg_match_all('/./u', game_palmares('normal')[0]['equipe'] ?? '') === 30 && game_palmares('court') === [], json_encode(game_palmares('normal')));
+game_reset('test');
+
+/* ---- Codes variables ---- */
+putenv('LERNA_CODES');   // on les réactive
+state_del('codes', 'option_codes');
+$c = codes();
+check('les codes sont tirés dans les listes prévues', count(array_filter(array_keys($c), fn($k) => in_array($c[$k], CODES_POSSIBLES[$k], true))) === 5, json_encode($c));
+check('ils ne changent pas pendant la partie', codes() === $c);
+$vus = [];
+for ($i = 0; $i < 30; $i++) { game_reset('test'); $vus[json_encode(codes())] = true; }
+check('ils changent d\'une partie à l\'autre', count($vus) > 5, (string) count($vus));
+state_set('option_codes', 'fixes');
+check('le Game Master peut les figer', codes() === CODES_REFERENCE);
+state_del('option_codes', 'codes', 'option_mode');
+putenv('LERNA_CODES=fixes');
 
 /* ---- Journal ---- */
 check('journal rempli', count(events_last(100)) > 10);

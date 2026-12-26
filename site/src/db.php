@@ -30,6 +30,12 @@ function db(): PDO
         penalites INTEGER NOT NULL, rab INTEGER NOT NULL, objectif INTEGER NOT NULL,
         etapes TEXT NOT NULL DEFAULT '{}', indices_detail TEXT NOT NULL DEFAULT '{}'
     )");
+    /* Colonnes ajoutées après coup (nom d'équipe, mode) : les bases existantes sont mises à niveau sans rien perdre. */
+    $colonnes = array_column($pdo->query('PRAGMA table_info(parties)')->fetchAll(), 'name');
+    foreach (['equipe' => "TEXT NOT NULL DEFAULT ''", 'mode' => "TEXT NOT NULL DEFAULT 'normal'"] as $nom => $type) {
+        if (in_array($nom, $colonnes, true)) continue;
+        try { $pdo->exec("ALTER TABLE parties ADD COLUMN $nom $type"); } catch (PDOException $e) { /* ajoutée au même moment par le pont */ }
+    }
     /* Les avis des joueurs, donnés sur l'écran de fin. Anonymes : ni nom ni adresse. */
     $pdo->exec("CREATE TABLE IF NOT EXISTS avis (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -52,6 +58,12 @@ function state_set(string $key, string|int $value): void
 {
     db()->prepare('INSERT INTO etat (cle, valeur) VALUES (?, ?)
                    ON CONFLICT(cle) DO UPDATE SET valeur = excluded.valeur')->execute([$key, (string) $value]);
+}
+
+/** Écrit la valeur seulement si la clé n'existe pas encore. */
+function state_init(string $key, string $value): void
+{
+    db()->prepare('INSERT OR IGNORE INTO etat (cle, valeur) VALUES (?, ?)')->execute([$key, $value]);
 }
 
 function state_del(string ...$keys): void

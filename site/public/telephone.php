@@ -15,7 +15,7 @@ try {
         exit;
     }
 
-    if (!hash_equals(PIN_TELEPHONE, $pin)) {
+    if (!hash_equals(codes()['pin'], $pin)) {
         $essais = (int) state_get('tel_essais', '0') + 1;
         state_set('tel_essais', $essais);
         event_add('telephone', 'mauvais PIN');

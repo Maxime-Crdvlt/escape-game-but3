@@ -141,11 +141,11 @@ function reseau_cli(string $id, string $ligne): string
             $port = (int) ($p[1] ?? 0);
             if ($port <= 0) return 'Usage : close [port]';
             if (!isset($h['ports'][$port])) return "Aucun service n'écoute sur le port $port de {$h['nom']}.";
-            if ($id === 'archives' && $port === SERVEUR_PIVOT_PORT) {
+            if ($id === 'archives' && $port === codes()['port']) {
                 if ($step >= S_PIVOT) return "Le port $port est déjà fermé.";
                 if ($step < S_IP) return "Accès refusé.";
                 game_unlock(S_PIVOT);
-                event_add('pivot', 'relais ' . SERVEUR_PIVOT_IP . ':' . SERVEUR_PIVOT_PORT . ' coupé (CLI)');
+                event_add('pivot', 'relais ' . SERVEUR_PIVOT_IP . ':' . codes()['port'] . ' coupé (CLI)');
                 return "[SUCCÈS] Port $port fermé sur {$h['nom']}. Le tunnel du pirate est coupé.\nLes 4 serveurs sont corrompus : redémarrez-les avec les boutons de la baie (application Baie serveurs).";
             }
             if ($step >= S_PIVOT) return "Port $port fermé.";

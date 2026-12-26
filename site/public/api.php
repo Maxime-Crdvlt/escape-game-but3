@@ -44,9 +44,11 @@ function etat(): array
     ];
     if ($step < S_LOGIN) $etat['intro'] = video_info('intro');
     $etat['message_gm'] = game_message();
+    $etat['mode'] = game_mode();
+    if ($step < S_LOGIN || in_array($phase, ['victoire', 'defaite'], true)) $etat['palmares'] = game_palmares(game_mode());
     if (in_array($phase, ['victoire', 'defaite'], true)) {
         $etat['stats'] = game_stats();
-        foreach (lecons() as $n => $texte) if ($n < $step) $etat['lecons'][] = ['titre' => objectifs()[$n], 'texte' => $texte];
+        foreach (lecons() as $n => $texte) if ($n < $step && !(game_mode() === 'court' && in_array($n, OBJECTIFS_SAUTES, true))) $etat['lecons'][] = ['titre' => objectifs()[$n], 'texte' => $texte];
         $etat['epreuves'] = objectifs();
     }
     return $etat;
@@ -70,7 +72,7 @@ $in = json_decode(file_get_contents('php://input'), true) ?: [];
 /* ================= Applications du bureau ================= */
 if (isset($in['action'])) {
     $step = game_step();
-    if ($step < S_2FA && !in_array($in['action'], ['etat', 'avis'], true)) refuse('Session verrouillée.');
+    if ($step < S_2FA && !in_array($in['action'], ['etat', 'avis', 'equipe'], true)) refuse('Session verrouillée.');
     switch ($in['action']) {
         case 'etat':
             /* Sobriété : le navigateur renvoie l'empreinte 'v' du dernier état reçu. Si rien n'a changé
@@ -95,8 +97,13 @@ if (isset($in['action'])) {
             echo json_encode(['ok' => true], JSON_UNESCAPED_UNICODE);
             break;
 
-        case 'mails':
-            $liste = [];
+        case 'equipe':
+            $refus = game_nommer_equipe((string) ($in['nom'] ?? ''));
+            if ($refus !== null) refuse($refus, 400);
+            echo json_encode(['ok' => true] + etat(), JSON_UNESCAPED_UNICODE);
+            break;
+
+        case 'mails':            $liste = [];
             foreach (mails() as $m) if ($m['etape'] <= $step) { unset($m['etape']); $liste[] = $m; }
             usort($liste, fn($a, $b) => strcmp($b['heure'], $a['heure']));
             echo json_encode(['mails' => $liste], JSON_UNESCAPED_UNICODE);
@@ -153,20 +160,23 @@ if (isset($in['action'])) {
             }
             $photos = [];
             foreach (photos() as $p) if ($p['etape'] <= $step) { unset($p['etape']); $photos[] = $p; }
-            echo json_encode(['documents' => $docs, 'photos' => $photos, 'usb' => $usb], JSON_UNESCAPED_UNICODE);
+            foreach ($photos as &$p) if (is_file(__DIR__ . "/photos/{$p['id']}.jpg")) $p['image'] = "photos/{$p['id']}.jpg";   // vraie photo à la place du dessin
+            unset($p);
+            echo json_encode(['documents' => $docs, 'photos' => $photos, 'usb' => $usb,
+                'annuaire' => ['superviseur' => codes()['superviseur'], 'suspect' => codes()['suspect']]], JSON_UNESCAPED_UNICODE);
             break;
 
         case 'coffre_code':
             if ($step < S_SUSPECT) refuse('Coffre verrouillé : identifiez d\'abord l\'employé piégé.');
             $code = trim((string) ($in['code'] ?? ''));
-            if ((int) $code === ID_SUPERVISEUR) {
+            if ((int) $code === codes()['superviseur']) {
                 if ($step < S_AUTH) {
                     game_unlock(S_AUTH);
                     event_add('auth', 'superviseur d\'urgence authentifié via le coffre');
                 }
                 state_set('coffre', 'OUVERT');
-                event_add('coffre', 'code 4117 validé, servo actionné');
-                echo json_encode(['ok' => true, 'message' => "Code 4117 validé ! Le servomoteur a déverrouillé le coffre. Récupérez la clé USB physique et branchez-la au PC."] + etat(), JSON_UNESCAPED_UNICODE);
+                event_add('coffre', varier('code 4117 validé, servo actionné'));
+                echo json_encode(['ok' => true, 'message' => varier("Code 4117 validé ! Le servomoteur a déverrouillé le coffre. Récupérez la clé USB physique et branchez-la au PC.")] + etat(), JSON_UNESCAPED_UNICODE);
             } else {
                 game_penalty(PENALITE_ERREUR, "code coffre erroné : $code");
                 echo json_encode(['ok' => false, 'message' => "Code de sécurité incorrect. +3 % de fuite."] + etat(), JSON_UNESCAPED_UNICODE);
@@ -194,7 +204,8 @@ if (isset($in['action'])) {
 
         case 'script':
             if ($step < S_ALARME) refuse('Fichier verrouillé : il faut d\'abord lancer le script d\'urgence.');
-            echo json_encode(['lignes' => script_lignes(), 'banque' => script_banque(), 'reussi' => $step >= S_SCRIPT], JSON_UNESCAPED_UNICODE);
+            echo json_encode(['lignes' => script_lignes(), 'banque' => script_banque(), 'reussi' => $step >= S_SCRIPT,
+                'donnes' => game_mode() === 'court' ? TROUS_COURT : new stdClass()], JSON_UNESCAPED_UNICODE);
             break;
 
         case 'script_verifier':
@@ -330,7 +341,7 @@ switch ($cmd) {
 
     case 'show':
         if ($arg === 'logs' || $arg === 'log') {
-            reply("EXTRACTION DES LOGS SYSTÈME - 24H GLISSANTES...
+            reply(varier("EXTRACTION DES LOGS SYSTÈME - 24H GLISSANTES...
 [08:50:12] [INFO] SYSTEM_BOOT séquence initiée avec succès.
 [08:50:15] [INFO] KERNEL modules chargés (eth0, wlan0, crypt).
 [08:52:04] [NETWORK] Interface eth0 UP - Link 1000Mbps.
@@ -350,16 +361,17 @@ switch ($cmd) {
 [09:16:00] [SYS] CPU Load > 95%.
 [09:20:10] [ERR] Impossible de contacter le serveur de logs distant (TimeOut).
 --- FIN DE L'EXTRACTION ---
-Recherchez l'IP suspecte et tapez 'cibler [IP]'");
+Recherchez l'IP suspecte et tapez 'cibler [IP]'"));
         }
         reply("Usage : show logs", 'error-msg');
 
     case 'cibler':
         if ($step >= S_IP) reply('Cette IP est déjà bloquée.');
-        if ($arg === IP_CIBLE) {
+        if ($arg === codes()['ip']) {
             game_unlock(S_IP);
-            event_add('cible', 'IP ' . IP_CIBLE . ' bloquée');
-            reply("[SUCCÈS] IP " . IP_CIBLE . " bloquée au niveau du pare-feu.\nMais le pirate garde un accès : un relais est resté dans le réseau interne.\nOutils déverrouillés : 'scan', 'netstat', 'bloquer [ip] [port]' et l'application Carte réseau.", 'success-msg');
+            event_add('cible', 'IP ' . codes()['ip'] . ' bloquée');
+            if (game_mode() === 'court') reply('[SUCCÈS] IP ' . codes()['ip'] . " bloquée.\nLes 4 serveurs sont corrompus : redémarrez-les avec les boutons de la baie.", 'success-msg');
+            reply("[SUCCÈS] IP " . codes()['ip'] . " bloquée au niveau du pare-feu.\nMais le pirate garde un accès : un relais est resté dans le réseau interne.\nOutils déverrouillés : 'scan', 'netstat', 'bloquer [ip] [port]' et l'application Carte réseau.", 'success-msg');
         }
         game_penalty(PENALITE_ERREUR, 'mauvaise IP');
         reply('Cible introuvable ou requête mal formatée. +3% de fuite.', 'error-msg');
@@ -376,10 +388,10 @@ Recherchez l'IP suspecte et tapez 'cibler [IP]'");
         if ($step < S_IP) reply("Outil indisponible : isolez d'abord la menace.", 'error-msg');
         if ($step >= S_PIVOT) reply('Le relais du pirate est déjà coupé.');
         if ($arg === '' || $arg2 === '') reply('Usage : bloquer [ip] [port]', 'error-msg');
-        if (hote_trouve($arg) === 'archives' && (int) $arg2 === SERVEUR_PIVOT_PORT) {
+        if (hote_trouve($arg) === 'archives' && (int) $arg2 === codes()['port']) {
             game_unlock(S_PIVOT);
-            event_add('pivot', 'relais ' . SERVEUR_PIVOT_IP . ':' . SERVEUR_PIVOT_PORT . ' coupé');
-            reply("[SUCCÈS] Port " . SERVEUR_PIVOT_PORT . " fermé sur SRV-ARCHIVES. Le tunnel du pirate est coupé.\nMais le relais a corrompu les 4 serveurs : ils doivent être redémarrés avec les boutons physiques de la baie, dans le bon ordre.\nUn mail de M. Lefebvre vient d'arriver.", 'success-msg');
+            event_add('pivot', 'relais ' . SERVEUR_PIVOT_IP . ':' . codes()['port'] . ' coupé');
+            reply("[SUCCÈS] Port " . codes()['port'] . " fermé sur SRV-ARCHIVES. Le tunnel du pirate est coupé.\nMais le relais a corrompu les 4 serveurs : ils doivent être redémarrés avec les boutons physiques de la baie, dans le bon ordre.\nUn mail de M. Lefebvre vient d'arriver.", 'success-msg');
         }
         game_penalty(PENALITE_ERREUR, 'mauvais blocage');
         reply("Ce blocage n'a aucun effet sur le pirate (ou le port/l'hôte est introuvable). +3% de fuite.", 'error-msg');
@@ -396,10 +408,10 @@ Recherchez l'IP suspecte et tapez 'cibler [IP]'");
     case 'suspect':
         if ($step < S_SERVEURS) reply("Commande indisponible.", 'error-msg');
         if ($step >= S_SUSPECT) reply('Le suspect est déjà identifié : L. MARTIN (ARCHIVES).');
-        if ((int) $arg === ID_SUSPECT) {
+        if ((int) $arg === codes()['suspect']) {
             game_unlock(S_SUSPECT);
             event_add('suspect', 'L. MARTIN identifié');
-            reply("[SUCCÈS] L. MARTIN (ID " . ID_SUSPECT . ") a bien ouvert Politique_RH_2026.pdf.exe à 09:12.\nCe n'est pas un complice : il a été piégé par un faux mail des RH.\nProchaine étape : le superviseur d'urgence de la cellule ZERO-JOUR (commande 'auth [id]').", 'success-msg');
+            reply("[SUCCÈS] L. MARTIN (ID " . codes()['suspect'] . ") a bien ouvert Politique_RH_2026.pdf.exe à 09:12.\nCe n'est pas un complice : il a été piégé par un faux mail des RH.\nProchaine étape : le superviseur d'urgence de la cellule ZERO-JOUR (commande 'auth [id]').", 'success-msg');
         }
         game_penalty(PENALITE_ERREUR, 'mauvais suspect');
         reply("Cet employé n'a pas ouvert le fichier piégé. +3% de fuite.", 'error-msg');
@@ -408,10 +420,10 @@ Recherchez l'IP suspecte et tapez 'cibler [IP]'");
         if ($step < S_SERVEURS) reply("Commande indisponible.", 'error-msg');
         if ($step < S_SUSPECT) reply("Identifiez d'abord l'employé piégé (commande 'suspect [id]').", 'error-msg');
         if ($step >= S_AUTH) reply('Superviseur déjà authentifié : A. KOVAC.');
-        if ((int) $arg === ID_SUPERVISEUR) {
+        if ((int) $arg === codes()['superviseur']) {
             game_unlock(S_AUTH);
             event_add('auth', 'superviseur d\'urgence authentifié');
-            reply("[SUCCÈS] ID " . ID_SUPERVISEUR . " accepté : A. KOVAC, superviseur d'urgence.\nOuvrez l'application « Coffre d'urgence » sur le bureau et entrez le code de sécurité " . ID_SUPERVISEUR . " pour déverrouiller la clé USB.", 'success-msg');
+            reply("[SUCCÈS] ID " . codes()['superviseur'] . " accepté : A. KOVAC, superviseur d'urgence.\nOuvrez l'application « Coffre d'urgence » sur le bureau et entrez le code de sécurité " . codes()['superviseur'] . " pour déverrouiller la clé USB.", 'success-msg');
         }
         game_penalty(PENALITE_ERREUR, 'mauvais ID superviseur');
         reply("Cet ID n'a pas l'habilitation URGENCE_PHYSIQUE dans la cellule ZERO-JOUR. +3% de fuite.", 'error-msg');

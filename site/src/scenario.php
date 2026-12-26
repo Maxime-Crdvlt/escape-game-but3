@@ -17,13 +17,69 @@ const PIN_TELEPHONE   = '0712';   // date de naissance de Kovac, dans le mail d'
 const PENALITE_ERREUR = 3;        // une mauvaise réponse coûte 3 % de fuite
 const COUT_INDICE     = 5;        // un indice coûte 5 % de fuite
 
+/* ---- Réponses qui changent d'une partie à l'autre ----
+   Dans tout ce fichier, les textes sont écrits avec les valeurs de référence ci-dessous ; varier() les remplace par
+   celles de la partie en cours, pour qu'un visiteur ne puisse pas souffler les réponses au groupe suivant.
+   Le mot de passe ne change pas : il est écrit sur le cadre photo, un objet réel. */
+const CODES_REFERENCE = ['pin' => '0712', 'superviseur' => 4117, 'suspect' => 5002, 'ip' => '192.168.1.42', 'port' => 4444];
+const CODES_POSSIBLES = [
+    'pin'         => ['0712', '1403', '2309', '0511', '1806'],   // jour et mois
+    'superviseur' => [4117, 4271, 4863, 4509, 4736],
+    'suspect'     => [5002, 5318, 5140, 5463, 5771],
+    'ip'          => ['192.168.1.42', '192.168.1.66', '192.168.1.87', '192.168.1.99', '192.168.1.113'],
+    'port'        => [4444, 1337, 6666, 9001, 31337],
+];
+
+/** Les réponses de la partie : tirées au sort à la première lecture, effacées à la remise à zéro. */
+function codes(): array
+{
+    if (!function_exists('state_get') || getenv('LERNA_CODES') === 'fixes' || state_get('option_codes') === 'fixes') return CODES_REFERENCE;
+    $c = json_decode(state_get('codes', ''), true);
+    if (!$c) {
+        $tirage = [];
+        foreach (CODES_POSSIBLES as $k => $liste) $tirage[$k] = $liste[random_int(0, count($liste) - 1)];
+        state_init('codes', json_encode($tirage));   // le site et le pont peuvent tirer en même temps : le premier gagne
+        $c = json_decode(state_get('codes'), true);
+    }
+    return $c;
+}
+
+/** « 0712 » s'écrit « 07/12 » dans le mail et sur le gâteau. */
+function pin_date(string $pin): string { return substr($pin, 0, 2) . '/' . substr($pin, 2); }
+
+/** Remplace les valeurs de référence dans un texte, un nombre ou un tableau (clés comprises). */
+function varier(mixed $x, ?array $c = null): mixed
+{
+    $c ??= codes();
+    $r = CODES_REFERENCE;
+    if ($c === $r) return $x;
+    if (is_array($x)) {
+        $sortie = [];
+        foreach ($x as $k => $v) $sortie[is_int($k) ? varier($k, $c) : $k] = varier($v, $c);
+        return $sortie;
+    }
+    if (is_int($x)) {
+        foreach (['superviseur', 'suspect', 'port'] as $k) if ($x === $r[$k]) return $c[$k];
+        return $x;
+    }
+    if (!is_string($x)) return $x;
+    return strtr($x, [
+        $r['ip'] => $c['ip'], pin_date($r['pin']) => pin_date($c['pin']), $r['pin'] => $c['pin'],
+        (string) $r['superviseur'] => (string) $c['superviseur'], (string) $r['suspect'] => (string) $c['suspect'], (string) $r['port'] => (string) $c['port'],
+    ]);
+}
+
+/* ---- Mode court (JPO) : ces objectifs sont résolus par l'équipe de Riad, et 6 trous du script sont déjà remplis ---- */
+const OBJECTIFS_SAUTES = [3, 5, 6];   // le relais, l'employé piégé, le superviseur
+const TROUS_COURT = [3 => '==', 4 => 'False', 5 => '!=', 6 => '0', 7 => 'for', 10 => '+'];
+
 /* ---- Réseau ---- */
 const SERVEUR_PIVOT_IP   = '192.168.1.17';
 const SERVEUR_PIVOT_PORT = 4444;
 
 function hotes(): array
 {
-    return [
+    return varier([
         'routeur'    => ['nom' => 'ROUTEUR-DGSI',  'ip' => '192.168.1.1',  'x' => 400, 'y' => 70,  'type' => 'routeur',    'ports' => [22 => 'ssh', 80 => 'http']],
         'switch'     => ['nom' => 'SW-CORE',       'ip' => '192.168.1.2',  'x' => 400, 'y' => 210, 'type' => 'switch',     'ports' => [22 => 'ssh']],
         'bd'         => ['nom' => 'SRV-BD',        'ip' => '192.168.1.30', 'x' => 130, 'y' => 210, 'type' => 'serveur',    'ports' => [3306 => 'mysql']],
@@ -33,7 +89,7 @@ function hotes(): array
         'imprimante' => ['nom' => 'IMPRIMANTE-3F', 'ip' => '192.168.1.55', 'x' => 560, 'y' => 390, 'type' => 'imprimante', 'ports' => [9100 => 'impression']],
         'pc-kovac'   => ['nom' => 'PC-KOVAC',      'ip' => '192.168.1.77', 'x' => 735, 'y' => 350, 'type' => 'poste',      'ports' => []],
         'pirate'     => ['nom' => 'INCONNU',       'ip' => '192.168.1.42', 'x' => 700, 'y' => 70,  'type' => 'pirate',     'ports' => []],
-    ];
+    ]);
 }
 
 /** Les câbles : tout passe par le switch, le routeur est relié à l'extérieur (le pirate). */
@@ -46,13 +102,13 @@ function liens(): array
 /** Les flux réseau visibles en mode simulation et dans netstat : [de, vers, port, texte]. */
 function flux(): array
 {
-    return [
+    return varier([
         ['web', 'bd', 3306, 'requêtes SQL'],
         ['archives', 'pc-rh', 445, 'partage de fichiers'],
         ['web', 'routeur', 443, 'trafic des visiteurs'],
         ['archives', 'pirate', 4444, 'connexion sortante'],
         ['imprimante', 'pc-rh', 9100, 'impression'],
-    ];
+    ]);
 }
 
 /** Bouton physique -> serveur. Les boutons sont étiquetés sur la baie. */
@@ -69,7 +125,7 @@ function bouton_du_serveur(string $id): string
 /* ---- Messagerie : 'etape' = étape à partir de laquelle le mail arrive ---- */
 function mails(): array
 {
-    return [
+    return varier([
         ['id' => 1, 'etape' => S_LOGIN, 'de' => 'Léa Martinez (RH)', 'sujet' => 'Joyeux anniversaire Adrien !',
          'heure' => '08:41', 'texte' => "Salut Adrien,\n\nToute l'équipe te souhaite un très bon anniversaire ! Rendez-vous le 07/12 à la cafétéria à 15 h pour le gâteau.\n\nOn a même réussi à cacher la surprise à ton père :)\n\nLéa"],
         ['id' => 2, 'etape' => S_LOGIN, 'de' => 'rh-dgsi-interne@gmail.com', 'sujet' => 'URGENT : nouvelle politique RH à lire avant 9 h 15',
@@ -93,13 +149,13 @@ function mails(): array
          'heure' => '09:33', 'texte' => "J'ai exporté dans la base la liste des pièces jointes ouvertes ce matin (table ouvertures) et les habilitations d'urgence (table habilitations). L'extension du fichier piégé est étrange, je te laisse regarder.\n\nPour le superviseur : le droit s'appelle URGENCE_PHYSIQUE, mais deux personnes l'ont. Regarde leur service.\n\nGomez"],
         ['id' => 8, 'etape' => S_AUTH, 'de' => 'K. Diallo (ZERO-JOUR)', 'sujet' => 'Procédure d\'arrêt d\'urgence',
          'heure' => '09:40', 'texte' => "J'ai écrit la procédure d'arrêt d'urgence en Python. Elle est dans urgence.sh. Si elle est corrompue, il faudra la réparer. Quelques rappels :\n- l'ID du superviseur, c'est celui que tu viens de trouver dans la base\n- le port à surveiller est celui du relais que tu as fermé\n- on compare avec l'opérateur d'égalité de Python, et on refuse avec un booléen\n- un serveur qui n'est pas « en_ligne » fait échouer la vérification\n- on tue un processus avec sa méthode kill(), seulement s'il s'appelle backdoor ET écoute le port du relais\n- l'alarme se coupe en publiant OFF sur le sujet MQTT lerna/alarme, quand au moins un processus a été tué\n- le guide Python est dans Documents > Documentation\n\nDiallo"],
-    ];
+    ]);
 }
 
 /* ---- Documents (explorateur, navigateur intranet) : 'etape' = étape à partir de laquelle ils apparaissent ---- */
 function documents(): array
 {
-    return [
+    return varier([
         ['id' => 'guide-terminal', 'dossier' => 'Documentation', 'titre' => 'Guide_du_terminal.txt', 'etape' => S_2FA, 'texte' =>
 "GUIDE DU TERMINAL
 
@@ -214,7 +270,7 @@ Remarque  : ce fichier se faisait passer pour un PDF (double extension .pdf.exe)
 "Penser à lire les ports autorisés dans le rapport d'audit avant chaque contrôle.
 Un port comme 4444 n'est utilisé par aucun service légitime chez nous."],
         ['id' => 'corb-badges', 'dossier' => 'Corbeille', 'titre' => 'export_badges_2025.csv', 'etape' => S_2FA, 'texte' => "id;porte;heure\n4117;SALLE_ZEROJOUR;08:55\n6710;SALLE_SERVEUR;08:58\n(fichier tronqué)"],
-    ];
+    ]);
 }
 
 /* ---- Photos : dessinées par app.js (les scènes sont des SVG), ici les titres et la légende ---- */
@@ -224,7 +280,7 @@ function photos(): array
         ['id' => 'tableau', 'etape' => S_2FA, 'titre' => 'Tableau blanc : réunion de crise', 'date' => 'hier, 17:42'],
         ['id' => 'baie', 'etape' => S_PIVOT, 'titre' => 'La baie serveurs (étiquettes des boutons)', 'date' => 'lundi, 10:15'],
         ['id' => 'postit', 'etape' => S_SERVEURS, 'titre' => 'Post-it collé sur l\'écran de Gomez', 'date' => 'ce matin, 09:30'],
-        ['id' => 'gateau', 'etape' => S_LOGIN, 'titre' => 'Le gâteau de Léa', 'date' => 'samedi, 15:03'],
+        ['id' => 'gateau', 'etape' => S_LOGIN, 'titre' => 'Le gâteau de Léa', 'date' => 'samedi, 15:03', 'marque' => pin_date(codes()['pin'])],
         ['id' => 'vacances', 'etape' => S_LOGIN, 'titre' => 'Vacances en Bretagne', 'date' => 'août, 14:20'],
     ];
 }
@@ -241,7 +297,7 @@ function sql_schema(): array
 
 function sql_seed(): string
 {
-    return "
+    return varier("
     /* COLLATE NOCASE : 'zero-jour' et 'ZERO-JOUR' sont égaux, pour ne pas punir une requête tapée en minuscules */
     CREATE TABLE personnel (id INTEGER PRIMARY KEY, nom TEXT COLLATE NOCASE, departement TEXT COLLATE NOCASE, niveau_acces INTEGER);
     INSERT INTO personnel VALUES
@@ -259,7 +315,7 @@ function sql_seed(): string
     INSERT INTO habilitations VALUES
       (4117, 'URGENCE_PHYSIQUE'), (3588, 'URGENCE_PHYSIQUE'), (4117, 'LECTURE_LOGS'),
       (8891, 'LECTURE_LOGS'), (6710, 'ACCES_SALLE_SERVEUR'), (2199, 'ACCES_SALLE_SERVEUR');
-    ";
+    ");
 }
 
 const ID_SUSPECT     = 5002;   // L. MARTIN a ouvert le .pdf.exe
@@ -304,14 +360,14 @@ function script_lignes(): array
 /** Réponses acceptées par trou (comparées en minuscules, sans guillemets ni espaces). */
 function script_reponses(): array
 {
-    return [1 => ['4117'], 2 => ['4444'], 3 => ['=='], 4 => ['false'], 5 => ['!='], 6 => ['0'],
-            7 => ['for'], 8 => ['and'], 9 => ['kill'], 10 => ['+'], 11 => ['>='], 12 => ['off']];
+    return varier([1 => ['4117'], 2 => ['4444'], 3 => ['=='], 4 => ['false'], 5 => ['!='], 6 => ['0'],
+            7 => ['for'], 8 => ['and'], 9 => ['kill'], 10 => ['+'], 11 => ['>='], 12 => ['off']]);
 }
 
 function script_banque(): array
 {
-    return ['==', '=', '!=', '>=', '<=', '>', '+', '-', 'and', 'or', 'not', 'True', 'False', '0', '1',
-            'for', 'while', 'if', 'kill', 'stop', 'exit', 'OFF', 'ON', '4117', '3588', '8891', '4444', '443', '445'];
+    return varier(['==', '=', '!=', '>=', '<=', '>', '+', '-', 'and', 'or', 'not', 'True', 'False', '0', '1',
+            'for', 'while', 'if', 'kill', 'stop', 'exit', 'OFF', 'ON', '4117', '3588', '8891', '4444', '443', '445']);
 }
 
 /** Titre de chaque objectif, pour la page Game Master et l'écran de fin. */
@@ -328,7 +384,7 @@ function objectifs(): array
 /** La fenêtre « Mission » : le contexte et une piste (où chercher), sans donner la réponse. */
 function briefing(): array
 {
-    return [
+    return varier([
         0 => ['contexte' => 'Le poste de travail d\'Adrien Kovac est verrouillé.', 'piste' => 'Cherchez autour de l\'ordinateur : le cadre photo sur le bureau.'],
         1 => ['contexte' => 'Le compte est protégé par une double authentification : un code à 6 chiffres envoyé sur le téléphone de Kovac.', 'piste' => 'Le téléphone est sur la table, verrouillé par un PIN à 4 chiffres. Une date, dans un mail ? (Le téléphone s\'ouvre sur la page téléphone.)'],
         2 => ['contexte' => 'Vous êtes dans le système. Une intrusion est en cours : des données sortent.', 'piste' => 'Terminal : tapez show logs et cherchez une connexion à distance suspecte. La documentation est dans l\'application Documents.'],
@@ -339,7 +395,7 @@ function briefing(): array
         7 => ['contexte' => 'Vous avez l\'identité du superviseur : ouvrez l\'application Coffre d\'urgence.', 'piste' => 'Entrez le code 4117 dans le Coffre d\'urgence, branchez la clé USB au PC, puis glissez-déposez urgence.sh depuis Documents vers le Coffre.'],
         8 => ['contexte' => 'ALARME : le pirate a corrompu la procédure d\'arrêt. Le bouton ARRÊT ne marchera pas tant qu\'elle n\'est pas réparée.', 'piste' => 'Ouvrez urgence.sh (éditeur). 12 trous à remplir. Guide_Python.txt et le mail de Diallo expliquent presque tout.'],
         9 => ['contexte' => 'La procédure est réparée : le kill switch est armé.', 'piste' => 'Appuyez sur le gros bouton ARRÊT de la baie, avant que la jauge n\'atteigne 100 %.'],
-    ];
+    ]);
 }
 
 /** Indices : 3 par objectif, du plus général au plus précis. Chacun coûte 5 % de fuite. */
@@ -348,7 +404,7 @@ function indices(): array
     $o = ordre_redemarrage();
     $b = fn(string $id) => 'bouton ' . bouton_du_serveur($id) . ' (' . nom_serveur($id) . ')';
     $sequence = implode(', puis ', array_map($b, $o));
-    return [
+    return varier([
         0 => ['Le mot de passe est sur le bureau de Kovac : regardez le cadre photo.',
               'Ce n\'est pas un mot de la langue : regardez ce qui est écrit sous la photo.',
               'Un prénom suivi d\'une année de naissance, tout en minuscules : max2018.'],
@@ -377,7 +433,7 @@ function indices(): array
               'Trous 1 et 2 : l\'ID du superviseur (4117) et le port du relais fermé (4444). Trous 3, 5, 8, 11 : des comparaisons et un « et ». Trou 6 : où commence un compteur ? Trou 10 : comment ajoute-t-on 1 ?',
               'Dans l\'ordre : 4117, 4444, ==, False, !=, 0, for, and, kill, +, >=, OFF'],
         9 => ['Le kill switch est armé : appuyez sur le bouton ARRÊT de la baie.', 'Le gros bouton rouge, sur la baie.', 'Le gros bouton rouge, sur la baie.'],
-    ];
+    ]);
 }
 
 /* ---- Vidéos : un fichier public/videos/<id>.mp4 (et <id>.vtt pour les sous-titres) ; tant qu'il n'est pas tourné,
@@ -386,7 +442,7 @@ function videos(): array
 {
     return [
         'intro' => ['etape' => 0, 'titre' => 'Briefing de crise', 'points' => [
-            'Des données sont en train de fuiter', 'Vous avez 30 minutes pour l\'arrêter', 'Une erreur coûte 3 %, un indice 5 %']],
+            'Des données sont en train de fuiter', 'Vous avez ' . (function_exists('game_duree') ? intdiv(game_duree(), 60) : 30) . ' minutes pour l\'arrêter', 'Une erreur coûte 3 %, un indice 5 %']],
         'prevention-1' => ['etape' => S_2FA, 'titre' => 'Un bon mot de passe', 'points' => [
             'Long et différent pour chaque site', 'Jamais un prénom avec une année, jamais sur un post-it', 'La double authentification partout où c\'est possible']],
         'prevention-2' => ['etape' => S_PIVOT, 'titre' => 'Une porte ouverte, c\'est une invitation', 'points' => [

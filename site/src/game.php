@@ -8,6 +8,7 @@ require_once __DIR__ . '/mqtt_lite.php';
 require_once __DIR__ . '/scenario.php';
 
 const DUREE_PARTIE = 1800;                 // 30 min : la jauge monte seule jusqu'à 100 %
+const DUREE_COURTE = 900;                  // mode court (JPO) : 15 min
 const RAB_MAX      = 900;                  // le game master peut ajouter 15 min au total
 const MOT_DE_PASSE = 'max2018';
 const IP_CIBLE     = '192.168.1.42';
@@ -44,6 +45,28 @@ function game_unlock(int $n): void
     if ($n <= $cur) return;
     game_marquer_etapes($cur + 1, $n);
     state_set('step', $n);
+    game_sauter();
+}
+
+/** 'normal' ou 'court'. Le choix du Game Master (option_mode) est figé au début de chaque partie. */
+function game_mode(): string { return state_get('mode') ?? state_get('option_mode', 'normal'); }
+
+/** En mode court, les objectifs de OBJECTIFS_SAUTES sont résolus tout seuls, et les joueurs en sont prévenus. */
+function game_sauter(): void
+{
+    if (game_mode() !== 'court') return;
+    $annonces = [
+        3 => 'Nos analystes ont coupé le relais du pirate. Occupez-vous des serveurs.',
+        6 => 'Nous avons trouvé qui a ouvert le piège. Le superviseur est A. Kovac : son identifiant est dans l\'annuaire de l\'intranet. Ouvrez le coffre.',
+    ];
+    while (in_array($i = game_step(), OBJECTIFS_SAUTES, true)) {
+        game_marquer_etapes($i + 1, $i + 1);
+        state_set('step', $i + 1);
+        $vues = game_videos_vues();   // la vidéo d'un objectif sauté n'est pas montrée
+        foreach (videos() as $id => $v) if ($v['etape'] === $i + 1) $vues[] = $id;
+        state_set('videos_vues', implode(',', array_unique($vues)));
+        if (isset($annonces[$i])) game_message_envoyer($annonces[$i]);
+    }
 }
 
 /* ---- Vidéos : le chrono est en pause pendant qu'elles passent ---- */
@@ -118,7 +141,7 @@ function game_videos_marquer(int $etape): void
     state_set('videos_vues', implode(',', $vues));
 }
 
-function game_duree(): int { return DUREE_PARTIE + (int) state_get('rab', '0'); }
+function game_duree(): int { return (game_mode() === 'court' ? DUREE_COURTE : DUREE_PARTIE) + (int) state_get('rab', '0'); }
 
 function game_leak(): int
 {
@@ -171,6 +194,7 @@ function game_login(): void
 {
     state_set('start', time());
     state_set('step', S_LOGIN);
+    state_set('mode', state_get('option_mode', 'normal'));
     state_del('etapes', 'ordre');
     game_marquer_etapes(S_LOGIN, S_LOGIN);
     ordre_redemarrage();   // l'ordre de la partie est tiré dès maintenant
@@ -192,7 +216,7 @@ function game_reset(string $source = 'terminal'): void
     if (game_step() >= S_LOGIN) { if (state_get('fin') === null) state_set('fin', time()); game_archiver('abandon'); }
     $cles = ['step', 'penalty', 'start', 'fin', 'frozen', 'defaite_notee', 'rab', 'indices', 'seq', 'tel_essais', 'tel_bloque',
              'tel_deverrouille', 'ordre', 'etapes', 'erreurs', 'archive', 'baie_journal', 'coffre', 'usb_forcee',
-             'videos_vues', 'pause_debut', 'pause_total', 'message_gm'];
+             'videos_vues', 'pause_debut', 'pause_total', 'message_gm', 'codes', 'mode'];
     for ($i = 0; $i <= S_SCRIPT; $i++) $cles[] = "hint_$i";
     state_del(...$cles);
     event_add('reset', "source : {$source}");
@@ -202,7 +226,7 @@ function game_reset(string $source = 'terminal'): void
 function game_set_step(int $n): void
 {
     $n = max(0, min(S_SCRIPT, $n));
-    if ($n >= S_LOGIN && !(int) state_get('start', '0')) { state_set('start', time()); ordre_redemarrage(); }
+    if ($n >= S_LOGIN && !(int) state_get('start', '0')) { state_set('start', time()); state_set('mode', state_get('option_mode', 'normal')); ordre_redemarrage(); }
     if ($n > game_step()) game_marquer_etapes(game_step() + 1, $n);
     state_set('step', $n);
     state_del('seq');
@@ -346,11 +370,11 @@ function game_archiver(string $issue): void
     if ($issue === 'abandon' && $fin - $start < 20) return;   // un simple essai de quelques secondes n'entre pas dans l'historique
     $indices = [];
     for ($i = 0; $i <= S_SCRIPT; $i++) if ($n = (int) state_get("hint_$i", '0')) $indices[$i] = $n;
-    $st = db()->prepare('INSERT INTO parties (debut, fin, issue, duree, jauge, indices, erreurs, penalites, rab, objectif, etapes, indices_detail)
-                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    $st = db()->prepare('INSERT INTO parties (debut, fin, issue, duree, jauge, indices, erreurs, penalites, rab, objectif, etapes, indices_detail, mode)
+                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
     $st->execute([$start, $fin, $issue, game_temps_ecoule($fin), game_leak(), (int) state_get('indices', '0'), (int) state_get('erreurs', '0'),
         (int) state_get('penalty', '0'), (int) state_get('rab', '0'), min(game_step(), S_SCRIPT + 1),
-        state_get('etapes', '{}'), json_encode($indices)]);
+        state_get('etapes', '{}'), json_encode($indices), game_mode()]);
     state_set('archive', (string) db()->lastInsertId());
 }
 
@@ -380,8 +404,9 @@ function game_resume_historique(): array
 /** Classement d'une victoire : sa place parmi toutes les victoires, par temps croissant. */
 function game_classement(int $duree): array
 {
-    $meilleurs = (int) db()->query("SELECT COUNT(*) FROM parties WHERE issue = 'victoire' AND duree < " . (int) $duree)->fetchColumn();
-    $total = (int) db()->query("SELECT COUNT(*) FROM parties WHERE issue = 'victoire'")->fetchColumn();
+    $memeMode = "issue = 'victoire' AND mode = '" . (game_mode() === 'court' ? 'court' : 'normal') . "'";   // on ne compare pas 15 et 30 min
+    $meilleurs = (int) db()->query("SELECT COUNT(*) FROM parties WHERE $memeMode AND duree < " . (int) $duree)->fetchColumn();
+    $total = (int) db()->query("SELECT COUNT(*) FROM parties WHERE $memeMode")->fetchColumn();
     return ['rang' => $meilleurs + 1, 'total' => $total];
 }
 
@@ -402,8 +427,34 @@ function game_stats(): array
         'jauge'     => $leak,
         'grade'     => $grade,
     ];
-    if ($phase === 'victoire') $s += game_classement($temps) + ['meilleur_temps' => game_resume_historique()['meilleur']];
+    if ($phase === 'victoire') {
+        $st = db()->prepare("SELECT MIN(duree) FROM parties WHERE issue = 'victoire' AND mode = ?");
+        $st->execute([game_mode()]);
+        $record = $st->fetchColumn();
+        $s += game_classement($temps) + ['meilleur_temps' => $record === null || $record === false ? null : (int) $record];
+    }
     return $s;
+}
+
+/* ---- Nom d'équipe et palmarès ---- */
+
+/** L'équipe gagnante se nomme sur l'écran de fin. Renvoie null, ou la raison du refus. */
+function game_nommer_equipe(string $nom): ?string
+{
+    if (game_phase() !== 'victoire') return 'Seule une équipe qui a gagné entre au palmarès.';
+    $nom = texte_court($nom, 30);
+    if ($nom === '') return 'Écrivez un nom d\'équipe.';
+    $st = db()->prepare('UPDATE parties SET equipe = ? WHERE id = ?');
+    $st->execute([$nom, (int) state_get('archive', '0')]);
+    return $st->rowCount() ? null : 'Cette partie n\'est pas dans l\'historique.';
+}
+
+/** Les meilleures équipes d'un mode, de la plus rapide à la plus lente. */
+function game_palmares(string $mode, int $n = 5): array
+{
+    $st = db()->prepare("SELECT equipe, duree FROM parties WHERE issue = 'victoire' AND mode = ? AND equipe <> '' ORDER BY duree, id LIMIT ?");
+    $st->execute([$mode, $n]);
+    return $st->fetchAll();
 }
 
 /* ---- Messages du Game Master aux joueurs ---- */

@@ -48,6 +48,12 @@ function gm_state(): array
         'ip_lan'   => ip_lan(),
         'port'     => (int) ($_SERVER['SERVER_PORT'] ?? 8000),
         'events'   => events_last(30),
+        'mode'     => game_mode(),
+        'options'  => ['mode' => state_get('option_mode', 'normal'), 'codes' => state_get('option_codes', 'variables')],
+        'reponses' => [
+            'Mot de passe' => MOT_DE_PASSE, 'PIN du téléphone' => codes()['pin'], 'IP du pirate' => codes()['ip'],
+            'Port du relais' => codes()['port'], 'ID de l\'employé piégé' => codes()['suspect'], 'ID superviseur et coffre' => codes()['superviseur'],
+        ],
     ];
 }
 
@@ -79,9 +85,10 @@ try {
     if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['export'] ?? '') === 'csv') {
         header('Content-Type: text/csv; charset=utf-8');
         header('Content-Disposition: attachment; filename="historique_lerna.csv"');
-        echo "\xEF\xBB\xBF" . "id;date;issue;duree_s;jauge_finale;indices;erreurs;penalites;rab_s;objectif_atteint\n";
+        echo "\xEF\xBB\xBF" . "id;date;issue;duree_s;jauge_finale;indices;erreurs;penalites;rab_s;objectif_atteint;mode;equipe\n";
         foreach (array_reverse(game_historique(1000)) as $p) {
-            echo implode(';', [$p['id'], date('Y-m-d H:i:s', $p['debut']), $p['issue'], $p['duree'], $p['jauge'], $p['indices'], $p['erreurs'], $p['penalites'], $p['rab'], $p['objectif']]) . "\n";
+            echo implode(';', [$p['id'], date('Y-m-d H:i:s', $p['debut']), $p['issue'], $p['duree'], $p['jauge'], $p['indices'], $p['erreurs'], $p['penalites'], $p['rab'], $p['objectif'], $p['mode'],
+                preg_replace('/^([=+\-@])/', "'$1", str_replace([';', '"'], [',', "'"], $p['equipe']))]) . "\n";   // pas de formule dans le tableur
         }
         exit;
     }
@@ -125,6 +132,11 @@ try {
                 if (!in_array($nom, BOUTONS_VALIDES, true)) { http_response_code(400); echo json_encode(['error' => 'Bouton inconnu.'], JSON_UNESCAPED_UNICODE); exit; }
                 event_add('gm', "bouton simulé : $nom");
                 game_button($nom);
+                break;
+            case 'options':     // réglages gardés d'une partie à l'autre ; pas pendant une partie, les réponses changeraient en route
+                if (in_array(game_phase(), ['jeu', 'alarme'], true)) { http_response_code(409); echo json_encode(['error' => 'Une partie est en cours : terminez-la ou remettez à zéro avant de changer les réglages.'], JSON_UNESCAPED_UNICODE); exit; }
+                if (in_array($in['mode'] ?? '', ['normal', 'court'], true)) state_set('option_mode', $in['mode']);
+                if (in_array($in['codes'] ?? '', ['variables', 'fixes'], true)) state_set('option_codes', $in['codes']);
                 break;
             case 'message':
                 if (!game_message_envoyer((string) ($in['texte'] ?? ''))) { http_response_code(400); echo json_encode(['error' => 'Message vide.'], JSON_UNESCAPED_UNICODE); exit; }

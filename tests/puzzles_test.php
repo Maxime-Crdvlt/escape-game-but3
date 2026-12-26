@@ -6,6 +6,7 @@
 
 $dbFile = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'lerna_puzzles_' . getmypid() . '.sqlite';
 putenv('LERNA_DB=' . $dbFile);
+putenv('LERNA_CODES=fixes');   // les tests connaissent les réponses ; les codes variables sont testés à part
 require __DIR__ . '/../site/src/puzzles.php';
 
 $fails = 0;
@@ -171,6 +172,24 @@ check('les guides restent courts (moins de 900 caractères chacun)', (function (
 check('pénalité d\'erreur 3 %, indice 5 %', PENALITE_ERREUR === 3 && COUT_INDICE === 5);
 
 game_reset('test');
+/* ---- Codes variables : plus aucune réponse de référence ne doit rester dans les textes du jeu ---- */
+putenv('LERNA_CODES');
+$essai = ['pin' => '2309', 'superviseur' => 4509, 'suspect' => 5463, 'ip' => '192.168.1.99', 'port' => 9001];
+state_set('codes', json_encode($essai));
+state_del('option_codes');
+$textes = json_encode([mails(), documents(), photos(), hotes(), flux(), briefing(), indices(), sql_seed(), script_reponses(), script_banque(), script_lignes()],
+    JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+foreach (['192.168.1.42', '4444', '4117', '5002', '07/12', '0712'] as $ancien) check("aucune trace de $ancien", !str_contains($textes, $ancien), substr($textes, max(0, strpos($textes, $ancien) - 60), 120));
+check('les nouvelles valeurs sont bien dans les textes', count(array_filter(['192.168.1.99', '9001', '4509', '5463', '23/09'], fn($v) => str_contains($textes, $v))) === 5);
+[$okSql, $sortie] = sql_executer("SELECT id FROM personnel WHERE nom = 'A. KOVAC'");
+check('la base du personnel donne le nouvel identifiant', $okSql && str_contains($sortie, '4509'), $sortie);
+$bonnes = array_map(fn($r) => $r[0], script_reponses());
+check('le script accepte les nouvelles réponses, pas les anciennes', !in_array(false, script_verifier(array_values($bonnes)), true)
+    && script_verifier(['4117', '4444'])[1] === false, json_encode(script_verifier(array_values($bonnes))));
+check('les ports ouverts de la carte réseau suivent', isset(hotes()['archives']['ports'][9001]) && !isset(hotes()['archives']['ports'][4444]));
+state_del('codes');
+putenv('LERNA_CODES=fixes');
+
 @unlink($dbFile); @unlink($dbFile . '-wal'); @unlink($dbFile . '-shm');
 echo $fails === 0 ? "\nTout est bon.\n" : "\n$fails test(s) en échec.\n";
 exit($fails === 0 ? 0 : 1);

@@ -42,7 +42,7 @@ let bureauOuvert = false;
 function appliquerEtat(d) {
   if (!d || d.leak === undefined) return;
   const avant = S;
-  S = { ...S, ...d };
+  S = { ...S, ...d, v: d.v ?? null };   // v = empreinte de l'état : nulle après une commande, pour tout redemander
   const premiere = avant.step === -1;
 
   if (!premiere && bureauOuvert && avant.step > 0 && d.step === 0 && d.phase === 'attente') { location.reload(); return; }   // nouvelle partie
@@ -55,7 +55,9 @@ function appliquerEtat(d) {
   $('prompt') && ($('prompt').textContent = d.prompt || 'C:\\Users\\Kovac>');
   majIcones();
   if (typeof majAffichageCoffre === 'function') majAffichageCoffre();
-  $('alarme').style.display = d.phase === 'alarme' ? 'block' : 'none';
+  $('alarme').style.display = d.phase === 'alarme' && !d.pause ? 'block' : 'none';
+  majIntro(d.intro);
+  majVideo(d.video);
   if (bureauOuvert) majMission(!premiere && d.step !== avant.step);
 
   if (bureauOuvert && !premiere) {
@@ -92,7 +94,8 @@ function formatTemps(s) { return String(Math.floor(s / 60)).padStart(2, '0') + '
 function majChrono() {
   const c = $('chrono');
   if (restantRef.valeur === null || restantRef.valeur === undefined) { c.textContent = '--:--'; c.classList.remove('urgent'); return; }
-  const reste = Math.max(0, restantRef.valeur - Math.floor((Date.now() - restantRef.t) / 1000));
+  const ecoule = S.pause ? 0 : Math.floor((Date.now() - restantRef.t) / 1000);   // chrono figé pendant une vidéo
+  const reste = Math.max(0, restantRef.valeur - ecoule);
   c.textContent = formatTemps(reste);
   c.classList.toggle('urgent', reste <= 300);
 }
@@ -510,7 +513,7 @@ function ecranDeFin(d) {
 /*  SYNCHRO : jauge, chrono, étapes franchies par les boutons physiques    */
 /* ====================================================================== */
 async function sync() {
-  try { appliquerEtat(await action('etat')); } catch (e) { /* on réessaie au prochain tour */ }
+  try { appliquerEtat(await action('etat', { v: S.v })); } catch (e) { /* on réessaie au prochain tour */ }   // rien de neuf : réponse ignorée
 }
 (async function demarrer() {
   await sync();

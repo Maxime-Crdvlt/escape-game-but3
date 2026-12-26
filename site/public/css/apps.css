@@ -182,3 +182,14 @@
 .coffre-drop-zone .drop-sous { font-size: 12px; color: #64748b; margin-top: 4px; }
 .btn-injecter-usb { display: inline-block; margin-top: 14px; padding: 8px 14px; background: #16a34a; color: #fff; border: none; border-radius: 4px; font-weight: 600; cursor: pointer; }
 .btn-injecter-usb:hover { background: #15803d; }
+
+/* ---- Vidéos de briefing et de prévention ---- */
+#video { position: fixed; inset: 0; z-index: 1600; background: rgba(3, 8, 14, .96); display: flex; align-items: center; justify-content: center; color: #e8f0f8; }
+.video-boite { width: min(760px, 92vw); text-align: center; }
+.video-boite h2 { margin: 0 0 18px; font-size: 26px; }
+.video-boite video { width: 100%; max-height: 62vh; background: #000; border-radius: 8px; }
+.video-carte { background: #0f1d2b; border: 1px solid #25425e; border-radius: 10px; padding: 18px 26px; text-align: left; font-size: 18px; line-height: 1.7; }
+.video-bientot { margin: 0 0 8px; color: #8fb3d0; font-size: 14px; }
+.video-bouton { margin-top: 20px; padding: 10px 34px; font-size: 16px; border: 0; border-radius: 6px; background: #2f7dd1; color: #fff; cursor: pointer; }
+.video-bouton:disabled { background: #3a4a5a; cursor: default; }
+#btn-briefing { margin-top: 18px; padding: 8px 18px; border: 1px solid rgba(255,255,255,.45); border-radius: 20px; background: transparent; color: #fff; cursor: pointer; }

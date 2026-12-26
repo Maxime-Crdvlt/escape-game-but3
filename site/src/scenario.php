@@ -379,3 +379,27 @@ function indices(): array
         9 => ['Le kill switch est armé : appuyez sur le bouton ARRÊT de la baie.', 'Le gros bouton rouge, sur la baie.', 'Le gros bouton rouge, sur la baie.'],
     ];
 }
+
+/* ---- Vidéos : un fichier public/videos/<id>.mp4 (et <id>.vtt pour les sous-titres) ; tant qu'il n'est pas tourné,
+   le jeu affiche une carte avec les points à retenir. 'etape' = objectif atteint qui déclenche la vidéo. ---- */
+function videos(): array
+{
+    return [
+        'intro' => ['etape' => 0, 'titre' => 'Briefing de crise', 'points' => [
+            'Des données sont en train de fuiter', 'Vous avez 30 minutes pour l\'arrêter', 'Une erreur coûte 3 %, un indice 5 %']],
+        'prevention-1' => ['etape' => S_2FA, 'titre' => 'Un bon mot de passe', 'points' => [
+            'Long et différent pour chaque site', 'Jamais un prénom avec une année, jamais sur un post-it', 'La double authentification partout où c\'est possible']],
+        'prevention-2' => ['etape' => S_PIVOT, 'titre' => 'Une porte ouverte, c\'est une invitation', 'points' => [
+            'Fermez les ports et les services qui ne servent pas', 'Surveillez les journaux de connexion', 'Installez les mises à jour de sécurité']],
+        'prevention-3' => ['etape' => S_SERVEURS, 'titre' => 'Quand tout tombe', 'points' => [
+            'L\'ordre de redémarrage se prépare à l\'avance', 'Sauvegardes 3-2-1 : 3 copies, 2 supports, 1 hors ligne', 'Une sauvegarde se teste en la restaurant']],
+        'prevention-4' => ['etape' => S_SUSPECT, 'titre' => 'Piégé, pas coupable', 'points' => [
+            'Vérifiez l\'expéditeur, méfiez-vous de l\'urgence et des doubles extensions', 'Dans le doute, ne cliquez pas', 'Si vous avez cliqué, prévenez tout de suite']],
+        'prevention-5' => ['etape' => S_AUTH, 'titre' => 'Chacun ses droits', 'points' => [
+            'Chacun n\'a que les droits dont il a besoin', 'Les droits inutiles sont retirés', 'On garde une trace de qui fait quoi']],
+        'prevention-6' => ['etape' => S_SCRIPT, 'titre' => 'Relire avant d\'exécuter', 'points' => [
+            'On relit un code avant de le lancer', 'Jamais de mot de passe écrit dans un programme', 'On fait relire et on teste']],
+        'prevention-7' => ['etape' => S_SCRIPT + 1, 'titre' => 'Et maintenant ?', 'points' => [
+            'Gardez les preuves et prévenez un responsable', 'Fuite de données personnelles : la CNIL sous 72 heures', 'Victime ? cybermalveillance.gouv.fr']],
+    ];
+}

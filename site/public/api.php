@@ -15,6 +15,15 @@ set_exception_handler(function (Throwable $e) {
 });
 
 /** Les informations que le navigateur affiche en permanence (jauge, chrono, carte réseau, écran de fin...). */
+function video_info(?string $id): ?array
+{
+    if ($id === null) return null;
+    $v = videos()[$id];
+    $src = is_file(__DIR__ . "/videos/$id.mp4") ? "videos/$id.mp4" : null;
+    $sous_titres = is_file(__DIR__ . "/videos/$id.vtt") ? "videos/$id.vtt" : null;
+    return ['id' => $id, 'titre' => $v['titre'], 'points' => $v['points'], 'src' => $src, 'sous_titres' => $sous_titres];
+}
+
 function etat(): array
 {
     $step = game_step();
@@ -29,9 +38,11 @@ function etat(): array
         'indices' => (int) state_get('indices', '0'),
         'coffre' => state_get('coffre', 'FERME'),
         'usb' => detecter_cle_usb(),
+        'duree' => game_duree(), 'pause' => game_en_pause(), 'video' => video_info(game_video_due()),
         'mission' => ['n' => min($step, S_SCRIPT) + 1, 'total' => S_SCRIPT + 1, 'titre' => objectifs()[min($step, S_SCRIPT)]] + briefing()[min($step, S_SCRIPT)],
         'nb_docs' => $step >= S_2FA ? count(array_filter(documents(), fn($d) => $d['etape'] <= $step)) + count(array_filter(photos(), fn($p) => $p['etape'] <= $step)) : 0,
     ];
+    if ($step < S_LOGIN) $etat['intro'] = video_info('intro');
     if (in_array($phase, ['victoire', 'defaite'], true)) $etat['stats'] = game_stats();
     return $etat;
 }
@@ -57,7 +68,20 @@ if (isset($in['action'])) {
     if ($step < S_2FA && $in['action'] !== 'etat') refuse('Session verrouillée.');
     switch ($in['action']) {
         case 'etat':
-            echo json_encode(etat(), JSON_UNESCAPED_UNICODE);
+            /* Sobriété : le navigateur renvoie l'empreinte 'v' du dernier état reçu. Si rien n'a changé
+               (le chrono est calculé côté navigateur), on ne renvoie que quelques octets. */
+            $e = etat();
+            $sansChrono = $e;
+            unset($sansChrono['restant']);
+            $v = substr(md5(json_encode($sansChrono)), 0, 10);
+            echo json_encode(($in['v'] ?? '') === $v ? ['inchange' => true, 'v' => $v] : $e + ['v' => $v], JSON_UNESCAPED_UNICODE);
+            break;
+
+        case 'video_debut':
+        case 'video_fin':
+            $id = (string) ($in['id'] ?? '');
+            $fait = $in['action'] === 'video_debut' ? game_video_debut($id) : game_video_fin($id);
+            echo json_encode(['ok' => $fait] + etat(), JSON_UNESCAPED_UNICODE);
             break;
 
         case 'mails':

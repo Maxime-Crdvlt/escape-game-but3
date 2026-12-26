@@ -34,7 +34,7 @@ function game_marquer_etapes(int $de, int $a): void
 {
     $start = (int) state_get('start', '0');
     $t = json_decode(state_get('etapes', '{}'), true) ?: [];
-    for ($i = $de; $i <= $a; $i++) if (!isset($t[$i])) $t[$i] = $start ? max(0, time() - $start) : 0;
+    for ($i = $de; $i <= $a; $i++) if (!isset($t[$i])) $t[$i] = $start ? game_temps_ecoule() : 0;
     state_set('etapes', json_encode($t));
 }
 
@@ -46,6 +46,78 @@ function game_unlock(int $n): void
     state_set('step', $n);
 }
 
+/* ---- Vidéos : le chrono est en pause pendant qu'elles passent ---- */
+const VIDEO_PAUSE_MAX = 90;   // secondes : au-delà, le chrono repart même si la fenêtre a été fermée
+
+function game_en_pause(): bool
+{
+    $debut = state_get('pause_debut');
+    return $debut !== null && time() - (int) $debut < VIDEO_PAUSE_MAX;
+}
+
+function game_pause_courante(): int
+{
+    $debut = state_get('pause_debut');
+    return $debut === null ? 0 : min(VIDEO_PAUSE_MAX, max(0, time() - (int) $debut));
+}
+
+function game_pause_clore(): void
+{
+    if (state_get('pause_debut') === null) return;
+    state_set('pause_total', (int) state_get('pause_total', '0') + game_pause_courante());
+    state_del('pause_debut');
+}
+
+/** Secondes de jeu depuis le début, pauses vidéo déduites. $jusqua = instant de fin (par défaut maintenant). */
+function game_temps_ecoule(?int $jusqua = null): int
+{
+    $start = (int) state_get('start', '0');
+    if (!$start) return 0;
+    return max(0, ($jusqua ?? time()) - $start - (int) state_get('pause_total', '0') - game_pause_courante());
+}
+
+function game_videos_vues(): array
+{
+    $s = state_get('videos_vues', '');
+    return $s === '' ? [] : explode(',', $s);
+}
+
+/** La vidéo que les joueurs doivent voir maintenant (la plus ancienne non vue), ou null. LERNA_VIDEOS=0 les désactive. */
+function game_video_due(): ?string
+{
+    if (getenv('LERNA_VIDEOS') === '0') return null;
+    if (in_array(game_phase(), ['attente', 'defaite'], true)) return null;
+    $step = game_step();
+    $vues = game_videos_vues();
+    foreach (videos() as $id => $v) {
+        if ($v['etape'] > 0 && $v['etape'] <= $step && !in_array($id, $vues, true)) return $id;
+    }
+    return null;
+}
+
+function game_video_debut(string $id): bool
+{
+    if ($id !== game_video_due()) return false;
+    if (in_array(game_phase(), ['jeu', 'alarme'], true) && state_get('pause_debut') === null) state_set('pause_debut', time());
+    return true;
+}
+
+function game_video_fin(string $id): bool
+{
+    if ($id !== game_video_due()) return false;
+    game_pause_clore();
+    state_set('videos_vues', implode(',', array_merge(game_videos_vues(), [$id])));
+    event_add('video', $id);
+    return true;
+}
+
+function game_videos_marquer(int $etape): void
+{
+    $vues = game_videos_vues();
+    foreach (videos() as $id => $v) if ($v['etape'] > 0 && $v['etape'] <= $etape && !in_array($id, $vues, true)) $vues[] = $id;
+    state_set('videos_vues', implode(',', $vues));
+}
+
 function game_duree(): int { return DUREE_PARTIE + (int) state_get('rab', '0'); }
 
 function game_leak(): int
@@ -53,7 +125,7 @@ function game_leak(): int
     $frozen = state_get('frozen');
     if ($frozen !== null) return (int) $frozen;
     $start = (int) state_get('start', '0');
-    $t = $start ? (time() - $start) / game_duree() * 100 : 0;
+    $t = $start ? game_temps_ecoule() / game_duree() * 100 : 0;
     return (int) min(100, floor($t) + (int) state_get('penalty', '0'));
 }
 
@@ -62,7 +134,7 @@ function game_restant(): ?int
 {
     $start = (int) state_get('start', '0');
     if (!$start || !in_array(game_phase(), ['jeu', 'alarme'], true)) return null;
-    return max(0, $start + game_duree() - time());
+    return max(0, game_duree() - game_temps_ecoule());
 }
 
 /** Ajoute des points de fuite. $erreur = false pour un indice (il n'est pas compté comme une erreur). */
@@ -88,6 +160,7 @@ function game_tick(): void
 {
     if (game_phase() === 'defaite' && state_get('defaite_notee') === null) {
         state_set('defaite_notee', '1');
+        game_pause_clore();
         state_set('fin', time());
         event_add('defaite', 'la jauge a atteint 100 %');
         game_archiver('defaite');
@@ -106,6 +179,7 @@ function game_login(): void
 
 function game_victory(string $source): void
 {
+    game_pause_clore();
     state_set('frozen', game_leak());
     state_set('fin', time());
     game_unlock(S_SCRIPT + 1);
@@ -117,7 +191,8 @@ function game_reset(string $source = 'terminal'): void
 {
     if (game_step() >= S_LOGIN) { if (state_get('fin') === null) state_set('fin', time()); game_archiver('abandon'); }
     $cles = ['step', 'penalty', 'start', 'fin', 'frozen', 'defaite_notee', 'rab', 'indices', 'seq', 'tel_essais', 'tel_bloque',
-             'tel_deverrouille', 'ordre', 'etapes', 'erreurs', 'archive', 'baie_journal', 'coffre', 'usb_forcee'];
+             'tel_deverrouille', 'ordre', 'etapes', 'erreurs', 'archive', 'baie_journal', 'coffre', 'usb_forcee',
+             'videos_vues', 'pause_debut', 'pause_total'];
     for ($i = 0; $i <= S_SCRIPT; $i++) $cles[] = "hint_$i";
     state_del(...$cles);
     event_add('reset', "source : {$source}");
@@ -131,6 +206,8 @@ function game_set_step(int $n): void
     if ($n > game_step()) game_marquer_etapes(game_step() + 1, $n);
     state_set('step', $n);
     state_del('seq');
+    game_pause_clore();
+    game_videos_marquer($n);   // les vidéos des objectifs sautés ne sont pas rejouées
     event_add('etape', "forcée à {$n} par le game master");
 }
 
@@ -271,7 +348,7 @@ function game_archiver(string $issue): void
     for ($i = 0; $i <= S_SCRIPT; $i++) if ($n = (int) state_get("hint_$i", '0')) $indices[$i] = $n;
     $st = db()->prepare('INSERT INTO parties (debut, fin, issue, duree, jauge, indices, erreurs, penalites, rab, objectif, etapes, indices_detail)
                          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
-    $st->execute([$start, $fin, $issue, max(0, $fin - $start), game_leak(), (int) state_get('indices', '0'), (int) state_get('erreurs', '0'),
+    $st->execute([$start, $fin, $issue, game_temps_ecoule($fin), game_leak(), (int) state_get('indices', '0'), (int) state_get('erreurs', '0'),
         (int) state_get('penalty', '0'), (int) state_get('rab', '0'), min(game_step(), S_SCRIPT + 1),
         state_get('etapes', '{}'), json_encode($indices)]);
     state_set('archive', (string) db()->lastInsertId());
@@ -316,7 +393,7 @@ function game_stats(): array
     $leak = game_leak();
     $phase = game_phase();
     $grade = $phase === 'victoire' ? ($leak < 35 ? 'Agent d\'élite' : ($leak < 60 ? 'Analyste confirmé' : 'Recrue courageuse')) : 'Mission échouée';
-    $temps = $start ? max(0, $fin - $start) : 0;
+    $temps = game_temps_ecoule($fin);
     $s = [
         'temps'     => $temps,
         'indices'   => (int) state_get('indices', '0'),
@@ -352,7 +429,7 @@ function game_outputs(): array
     $msg = '';
     if ($phase === 'jeu' && game_step() === S_PIVOT) $msg = 'Serveurs ' . count(game_serveurs_redemarres()) . '/4';
     return [
-        TOPIC_ALARME => in_array($phase, ['alarme', 'defaite'], true) ? 'ON' : 'OFF',
+        TOPIC_ALARME => in_array($phase, ['alarme', 'defaite'], true) && !game_en_pause() ? 'ON' : 'OFF',   // sirène coupée pendant une vidéo
         TOPIC_ETAT   => $phase,
         TOPIC_JAUGE  => (string) game_leak(),
         TOPIC_MSG    => $msg,

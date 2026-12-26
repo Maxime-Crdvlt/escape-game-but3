@@ -128,13 +128,15 @@ L'architecture repose sur un réseau local (LAN) pour garantir la stabilité le 
     - Page Game Master et historique des parties (fait)
     - Écran d'équipe avec les rôles et messages du Game Master (fait)
     - Débrief et avis des joueurs en fin de partie (fait)
+    - Mode court de 15 min pour la JPO, avec 3 objectifs résolus d'office (fait)
+    - Palmarès des équipes (fait)
     - Retours lumineux et sonores sur la baie (fait, à revalider sur le matériel)
     - Vidéo introductive et vidéos de prévention (intégrées au jeu, à tourner)
     - Tests automatiques et intégration continue (tests faits, intégration continue à valider)
 - **Nice-to-Have (Bonus) :** Fonctionnalités pour l'exposition JPO si le temps le permet.
     - Version anglaise
     - Ordre des serveurs différent à chaque partie (fait)
-    - Autres codes et mots de passe qui changent d'une partie à l'autre
+    - Codes qui changent d'une partie à l'autre : PIN, adresse, port et identifiants (fait)
 
 ### 5.2 Jalons de Validation (Milestones)
 | Jalon | Date | Livrable |

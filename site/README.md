@@ -83,6 +83,20 @@ Chaque partie terminée (victoire, défaite, ou abandon de plus de 20 secondes) 
 - **Débrief** : sous l'écran de fin, « Ce que vous avez appris » donne la leçon de chaque objectif réussi (textes : `lecons()` dans `src/scenario.php`).
 - **Avis des joueurs** : un questionnaire anonyme (amusement, difficulté, apprentissage, épreuve la plus bloquante, remarque), jusqu'à 8 réponses par partie. La page Game Master affiche les moyennes et exporte les réponses en CSV. « Effacer l'historique » les efface aussi.
 
+## Mode court, codes variables, palmarès
+
+Réglages de la page Game Master, à choisir avant une partie (gardés d'une partie à l'autre) :
+
+- **Mode court (JPO), 15 min.** Le relais (objectif 4) et les deux questions SQL (6 et 7) sont résolus par l'équipe de Riad, avec un message aux joueurs, et 6 des 12 trous du script sont déjà remplis. Les réglages sont `OBJECTIFS_SAUTES` et `TROUS_COURT` dans `src/scenario.php`.
+- **Réponses variables (par défaut).** PIN du téléphone, IP du pirate, port du relais, ID de l'employé piégé et ID du superviseur sont tirés au sort à chaque partie, et tous les textes suivent. **La page Game Master les affiche** (« Réponses de cette partie »). Le mot de passe `max2018` ne change pas : il est sur le cadre photo. Choisir « toujours les mêmes » pour une démonstration.
+- **Palmarès.** Après une victoire, l'équipe saisit son nom sur l'écran de fin. Les 5 meilleures apparaissent sur l'écran d'équipe entre deux parties. Les deux modes ont chacun leur classement.
+
+## Habillage
+
+- Les icônes du bureau sont dessinées dans `public/js/icones.js`.
+- Logo de la cellule Zéro-Jour : `public/img/logo-zerojour.svg` (noir, à imprimer pour la boîte et les documents) et `logo-zerojour-blanc.svg` (écrans).
+- Vraies photos à la place des dessins : voir [public/photos/README.md](public/photos/README.md).
+
 ## Les épreuves en détail
 
 - **Double authentification.** Le code est calculé comme dans une vraie application d'authentification (HMAC-SHA1 de l'heure, 6 chiffres, 30 secondes, une fenêtre de tolérance). Le téléphone est verrouillé par un PIN : trois erreurs de suite le bloquent 15 secondes. Le secret se change avec `LERNA_2FA_SECRET`.
@@ -135,7 +149,8 @@ Le site parle MQTT avec son propre client (`src/mqtt_lite.php`, PHP pur) : `mosq
 | `public/index.html`, `public/css/bureau.css`, `public/js/app.js` | Le bureau : connexion, fenêtres, panneau Mission, terminal, messagerie, notifications, alarme, écrans de fin |
 | `public/css/apps.css`, `public/js/apps/*.js` | Une application par fichier : `documents`, `photos`, `navigateur`, `calculatrice`, `baie`, `reseau`, `editeur` |
 | `public/api.php` | Terminal et applications du bureau |
-| `public/equipe.html` | L'écran d'équipe et les rôles |
+| `public/equipe.html` | L'écran d'équipe, les rôles et le palmarès |
+| `public/js/icones.js`, `public/img/` | Icônes dessinées et logo |
 | `public/js/debrief.js` | Débrief et questionnaire sous l'écran de fin |
 | `public/telephone.html`, `public/telephone.php` | Le téléphone de Kovac (PIN, code 2FA, SMS) |
 | `public/gm.html`, `public/gm.php` | La page Game Master et l'historique |

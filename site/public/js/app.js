@@ -307,7 +307,7 @@ function liensMission(step) {
   if (step === 3) { l.push(['Carte réseau', () => fenetres.reseau.ouvrir()]); doc('Rapport T3', 'Rapports', 'rapport-t3'); doc('Guide réseau', 'Documentation', 'guide-reseau'); }
   if (step === 4) { l.push(['Baie serveurs', () => fenetres.baie.ouvrir()]); l.push(['Carte réseau', () => fenetres.reseau.ouvrir()]); l.push(['Photos', () => fenetres.photos.ouvrir()]); }
   if (step === 5 || step === 6) { l.push(['Terminal', () => fenetres.terminal.ouvrir()]); doc('Guide SQL', 'Documentation', 'guide-sql'); }
-  if (step === 7) l.push(['Terminal', () => fenetres.terminal.ouvrir()]);
+  if (step === 7) { l.push(['Coffre d\'urgence', () => fenetres.coffre.ouvrir()]); l.push(['Documents', () => ouvrirDocuments('Documentation')]); }
   if (step === 8) { l.push(['Éditeur urgence.sh', () => fenetres.script.ouvrir()]); doc('Guide Python', 'Documentation', 'guide-python'); l.push(['Messagerie', () => fenetres.mail.ouvrir()]); }
   return l;
 }
@@ -360,7 +360,7 @@ async function demanderIndice() {
 /* ====================================================================== */
 /*  TERMINAL                                                               */
 /* ====================================================================== */
-const COMMANDES = ['aide', 'statut', 'indice', 'show logs', 'cibler ', 'scan', 'netstat', 'bloquer ', 'bd', 'sql ', 'suspect ', 'auth ', 'run urgence.sh', 'ls', 'cat ', 'ping ', 'whoami', 'date', 'clear', 'reset'];
+const COMMANDES = ['aide', 'statut', 'indice', 'show logs', 'cibler ', 'scan', 'netstat', 'bloquer ', 'bd', 'sql ', 'suspect ', 'auth ', 'ls', 'cat ', 'ping ', 'whoami', 'date', 'clear', 'reset'];
 const historique = []; let hIdx = 0;
 
 function terminalEcrire(texte, classe = '') {

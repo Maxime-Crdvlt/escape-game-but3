@@ -11,7 +11,7 @@ const SCENES = {
     <g font-size="13.5" ${POLICE_MARQUEUR} fill="#1a237e">
       <text x="36" y="86">1  isoler l'IP du pirate</text><text x="36" y="110">2  trouver le relais : les PORTS !</text>
       <text x="36" y="134">3  redémarrer : dépendances d'abord</text><text x="36" y="158">4  base du personnel : SQL</text>
-      <text x="36" y="182">5  superviseur → run urgence.sh</text><text x="36" y="206" fill="#b71c1c">6  réparer le script, puis ARRÊT</text></g>
+      <text x="36" y="182">5  superviseur → coffre + clé USB</text><text x="36" y="206" fill="#b71c1c">6  réparer le script, puis ARRÊT</text></g>
     <rect x="140" y="226" width="120" height="9" rx="3" fill="#78909c"/><rect x="170" y="222" width="22" height="5" fill="#c62828"/><rect x="200" y="222" width="22" height="5" fill="#1a237e"/></svg>`,
 
   baie: () => {

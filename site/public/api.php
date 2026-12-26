@@ -108,7 +108,7 @@ if (isset($in['action'])) {
             $docs = [];
             foreach (documents() as $d) if ($d['etape'] <= $step) { unset($d['etape']); $docs[] = $d; }
             $usb = detecter_cle_usb();
-            if ($usb['detectee']) {
+            if ($usb['detectee'] && $step >= S_AUTH) {   // une clé restée branchée ne doit rien montrer en début de partie
                 $docs[] = [
                     'id' => 'doc-urgence-usb',
                     'dossier' => 'Clé USB (' . ($usb['lecteur'] ?: 'D:') . ')',
@@ -122,6 +122,7 @@ if (isset($in['action'])) {
             break;
 
         case 'coffre_code':
+            if ($step < S_SUSPECT) refuse('Coffre verrouillé : identifiez d\'abord l\'employé piégé.');
             $code = trim((string) ($in['code'] ?? ''));
             if ((int) $code === ID_SUPERVISEUR) {
                 if ($step < S_AUTH) {
@@ -142,13 +143,15 @@ if (isset($in['action'])) {
             break;
 
         case 'coffre_injecter':
+            if ($step < S_AUTH) refuse('Le coffre n\'est pas encore ouvert.');
+            if ($step < S_ALARME && !detecter_cle_usb()['detectee']) refuse('Clé USB absente : branchez la clé du coffre.');
             $fichier = trim((string) ($in['fichier'] ?? ''));
             if ($fichier === 'urgence.sh' || str_ends_with($fichier, 'urgence.sh')) {
                 if ($step < S_ALARME) {
                     game_unlock(S_ALARME);
                     event_add('alarme', 'clé USB branchée et fichier urgence.sh injecté');
                 }
-                echo json_encode(['ok' => true, 'message' => "Procédure d'urgence chargée ! Alarme générale déclenchée."] + etat(), JSON_UNESCAPED_UNICODE);
+                echo json_encode(['ok' => true, 'message' => "Procédure d'urgence chargée ! Une porte dérobée a corrompu l'arrêt : alarme générale déclenchée."] + etat(), JSON_UNESCAPED_UNICODE);
             } else {
                 echo json_encode(['ok' => false, 'message' => "Fichier non reconnu. Glissez le fichier urgence.sh depuis la clé USB."] + etat(), JSON_UNESCAPED_UNICODE);
             }
@@ -219,7 +222,7 @@ switch ($cmd) {
         if ($step >= S_2FA) array_push($l, 'statut', 'indice', 'show logs', 'cibler [ip]', 'ls', 'cat [fichier]', 'ping [ip]');
         if ($step >= S_IP) array_push($l, 'scan', 'netstat', 'bloquer [ip] [port]');
         if ($step >= S_SERVEURS) array_push($l, 'bd', 'sql [requête]', 'suspect [id]', 'auth [id]');
-        if ($step >= S_AUTH) $l[] = 'run [fichier]';
+        if ($step >= S_ALARME) $l[] = 'run [fichier]';
         reply('Commandes : ' . implode(', ', $l) . ', clear, reset' .
             ($step >= S_2FA ? "\n'statut' montre où vous en êtes. 'indice' donne un coup de pouce (coûte " . COUT_INDICE . " % de fuite)." : ''));
 
@@ -381,7 +384,8 @@ Recherchez l'IP suspecte et tapez 'cibler [IP]'");
     case 'run':
         if ($step < S_AUTH) reply('Fichier indisponible ou droits insuffisants.', 'error-msg');
         if ($arg === 'urgence.sh') {
-            if ($step < S_ALARME) { game_unlock(S_ALARME); event_add('alarme', 'urgence.sh lancé'); }
+            // le script ne se charge que depuis la clé USB du coffre : pas de raccourci par le terminal
+            if ($step < S_ALARME) reply("urgence.sh n'est pas sur ce poste : la seule copie saine est sur la clé USB du coffre.\nOuvrez l'application « Coffre d'urgence », branchez la clé puis chargez le fichier.", 'error-msg');
             reply("EXÉCUTION DU SCRIPT...
 [||||||||||          ] 50%
 ERREUR CRITIQUE : Une porte dérobée (backdoor) a été détectée dans les lignes de code !

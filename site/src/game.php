@@ -329,17 +329,17 @@ function game_stats(): array
     return $s;
 }
 
-/** Détecte l'insertion d'une clé USB sur le PC (lecteurs amovibles D: à Z:). */
-function detecter_cle_usb(): array
+/** Détecte la clé USB du jeu : le premier lecteur (D: à Z:) qui contient urgence.sh à sa racine.
+ *  Un lecteur sans ce fichier (seconde partition, DVD, autre clé) est ignoré. $racines sert aux tests. */
+function detecter_cle_usb(?array $racines = null): array
 {
     if (state_get('usb_forcee') === '1') {
         return ['detectee' => true, 'lecteur' => 'D:', 'has_fichier' => true];
     }
-    foreach (range('D', 'Z') as $letter) {
-        $path = $letter . ':\\';
-        if (@is_dir($path)) {
-            $hasUrgence = @file_exists($path . 'urgence.sh');
-            return ['detectee' => true, 'lecteur' => $letter . ':', 'has_fichier' => $hasUrgence];
+    $racines ??= array_map(fn($l) => $l . ':\\', range('D', 'Z'));
+    foreach ($racines as $racine) {
+        if (@is_file($racine . 'urgence.sh')) {
+            return ['detectee' => true, 'lecteur' => rtrim($racine, '\\/'), 'has_fichier' => true];
         }
     }
     return ['detectee' => false, 'lecteur' => null, 'has_fichier' => false];

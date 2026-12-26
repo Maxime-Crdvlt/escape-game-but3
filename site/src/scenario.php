@@ -10,7 +10,7 @@ const S_PIVOT    = 4;   // relais du pirate coupé dans le réseau
 const S_SERVEURS = 5;   // les 4 serveurs redémarrés dans le bon ordre (boutons physiques)
 const S_SUSPECT  = 6;   // employé qui a ouvert le piège trouvé (SQL)
 const S_AUTH     = 7;   // ID du superviseur trouvé (SQL)
-const S_ALARME   = 8;   // run urgence.sh : l'alarme se déclenche
+const S_ALARME   = 8;   // urgence.sh chargé depuis la clé USB : l'alarme se déclenche
 const S_SCRIPT   = 9;   // script d'arrêt réparé : le kill switch physique est armé
 
 const PIN_TELEPHONE   = '0712';   // date de naissance de Kovac, dans le mail d'anniversaire
@@ -112,7 +112,6 @@ function documents(): array
   bloquer [ip] [port]       ferme un port
   bd, sql [requête]         la base du personnel
   suspect [id], auth [id]   vos réponses de l'enquête
-  run urgence.sh            lance le script d'urgence
 
 Une erreur coûte 3 % de fuite. La jauge monte aussi toute seule : à 100 %, la partie est perdue."],
 
@@ -125,7 +124,7 @@ Une erreur coûte 3 % de fuite. La jauge monte aussi toute seule : à 100 %, la 
 4. Redémarrer les 4 serveurs avec les boutons de la baie, en respectant leurs dépendances.
 5. Trouver dans la base du personnel qui a ouvert le fichier piégé.
 6. Trouver le superviseur d'urgence de la cellule Zéro-Jour.
-7. Lancer urgence.sh, le réparer si besoin, puis appuyer sur ARRÊT."],
+7. Ouvrir le coffre, charger urgence.sh depuis la clé USB, le réparer, puis appuyer sur ARRÊT."],
 
         ['id' => 'rapport-t3', 'dossier' => 'Rapports', 'titre' => 'Rapport_T3.pdf', 'etape' => S_2FA, 'texte' =>
 "RAPPORT D'AUDIT T3 : INVENTAIRE DU RÉSEAU
@@ -321,7 +320,7 @@ function objectifs(): array
     return [
         0 => 'Trouver le mot de passe', 1 => 'Code de double authentification', 2 => 'Repérer l\'IP du pirate',
         3 => 'Couper le relais dans le réseau', 4 => 'Redémarrer les serveurs (boutons)', 5 => 'Trouver l\'employé piégé (SQL)',
-        6 => 'Trouver l\'ID du superviseur (SQL)', 7 => 'Lancer le script d\'urgence', 8 => 'Réparer le script (code à trous)',
+        6 => 'Trouver l\'ID du superviseur (SQL)', 7 => 'Ouvrir le coffre et charger la clé USB', 8 => 'Réparer le script (code à trous)',
         9 => 'Appuyer sur le kill switch',
     ];
 }
@@ -373,7 +372,7 @@ function indices(): array
               'Tapez : auth 4117'],
         7 => ['Ouvrez l\'application « Coffre d\'urgence » sur le bureau et entrez le code 4117.',
               'Le coffre physique s\'ouvre : insérez la clé USB dans le PC. Un dossier Clé USB apparaît dans Documents.',
-              'Glissez-déposez urgence.sh depuis Documents vers le Coffre d\'urgence (ou tapez "run urgence.sh" dans le terminal).'],
+              'Glissez-déposez urgence.sh depuis Documents vers le Coffre d\'urgence.'],
         8 => ['Ouvrez l\'éditeur urgence.sh (bureau). Chaque trou a un commentaire. Les trous 1 et 2 viennent de votre enquête, les autres de Guide_Python.txt et du mail de Diallo.',
               'Trous 1 et 2 : l\'ID du superviseur (4117) et le port du relais fermé (4444). Trous 3, 5, 8, 11 : des comparaisons et un « et ». Trou 6 : où commence un compteur ? Trou 10 : comment ajoute-t-on 1 ?',
               'Dans l\'ordre : 4117, 4444, ==, False, !=, 0, for, and, kill, +, >=, OFF'],

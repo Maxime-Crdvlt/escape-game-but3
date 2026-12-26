@@ -66,7 +66,7 @@ function navMaj() {
     const c = entete('INC-2026-0412', 'Fuite de données L.E.R.N.A. · priorité critique');
     c.append(el('p', '', 'Statut : en cours. Ticket ouvert par la cellule Zéro-Jour.'), el('h2', '', 'Avancement de la résolution'));
     const noms = ['Accéder au poste de Kovac', 'Authentification à deux facteurs', 'Repérer et bloquer l\'IP du pirate', 'Couper le relais dans le réseau', 'Redémarrer les serveurs (baie)',
-      'Identifier l\'employé piégé', 'Identifier le superviseur d\'urgence', 'Lancer le script d\'urgence', 'Réparer la procédure d\'arrêt', 'Couper l\'alarme (kill switch)'];
+      'Identifier l\'employé piégé', 'Identifier le superviseur d\'urgence', 'Ouvrir le coffre et charger la clé USB', 'Réparer la procédure d\'arrêt', 'Couper l\'alarme (kill switch)'];
     const t = el('table');
     noms.forEach((n, i) => {
       const r = el('tr'); const etat = i < S.step ? ['✔ fait', 'fait'] : i === S.step ? ['▶ en cours', 'encours'] : ['… à venir', 'attente'];

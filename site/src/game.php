@@ -192,7 +192,7 @@ function game_reset(string $source = 'terminal'): void
     if (game_step() >= S_LOGIN) { if (state_get('fin') === null) state_set('fin', time()); game_archiver('abandon'); }
     $cles = ['step', 'penalty', 'start', 'fin', 'frozen', 'defaite_notee', 'rab', 'indices', 'seq', 'tel_essais', 'tel_bloque',
              'tel_deverrouille', 'ordre', 'etapes', 'erreurs', 'archive', 'baie_journal', 'coffre', 'usb_forcee',
-             'videos_vues', 'pause_debut', 'pause_total'];
+             'videos_vues', 'pause_debut', 'pause_total', 'message_gm'];
     for ($i = 0; $i <= S_SCRIPT; $i++) $cles[] = "hint_$i";
     state_del(...$cles);
     event_add('reset', "source : {$source}");
@@ -404,6 +404,80 @@ function game_stats(): array
     ];
     if ($phase === 'victoire') $s += game_classement($temps) + ['meilleur_temps' => game_resume_historique()['meilleur']];
     return $s;
+}
+
+/* ---- Messages du Game Master aux joueurs ---- */
+
+const MESSAGE_MAX = 200;
+
+/** Coupe un texte à $max caractères (accents compris) et retire les retours à la ligne. */
+function texte_court(string $texte, int $max): string
+{
+    $texte = trim(preg_replace('/\s+/u', ' ', $texte) ?? '');
+    preg_match('/^.{0,' . $max . '}/u', $texte, $m);
+    return $m[0] ?? '';
+}
+
+function game_message_envoyer(string $texte): bool
+{
+    $texte = texte_court($texte, MESSAGE_MAX);
+    if ($texte === '') return false;
+    state_set('message_gm', json_encode(['n' => (int) (microtime(true) * 1000), 'texte' => $texte], JSON_UNESCAPED_UNICODE));
+    event_add('message', $texte);
+    return true;
+}
+
+function game_message(): ?array { return json_decode(state_get('message_gm', ''), true) ?: null; }
+
+/* ---- Avis des joueurs (écran de fin) ---- */
+
+const AVIS_MAX_PAR_PARTIE = 8;
+
+/** Enregistre un avis après la fin d'une partie. Notes de 1 à 5. Renvoie null, ou la raison du refus. */
+function game_avis_ajouter(array $a): ?string
+{
+    if (!in_array(game_phase(), ['victoire', 'defaite'], true)) return 'La partie n\'est pas terminée.';
+    foreach (['plaisir', 'difficulte', 'appris'] as $k) {
+        $a[$k] = (int) ($a[$k] ?? 0);
+        if ($a[$k] < 1 || $a[$k] > 5) return 'Répondez aux trois notes (de 1 à 5).';
+    }
+    $partie = (int) state_get('archive', '0');
+    $st = db()->prepare('SELECT COUNT(*) FROM avis WHERE partie_id = ?');
+    $st->execute([$partie]);
+    if ((int) $st->fetchColumn() >= AVIS_MAX_PAR_PARTIE) return 'Tous les avis de cette partie sont déjà enregistrés.';
+    $bloque = (int) ($a['bloque'] ?? -1);
+    if (!isset(objectifs()[$bloque])) $bloque = -1;   // -1 : aucune épreuve ne l'a bloqué
+    db()->prepare('INSERT INTO avis (ts, partie_id, plaisir, difficulte, appris, bloque, commentaire) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        ->execute([time(), $partie, $a['plaisir'], $a['difficulte'], $a['appris'], $bloque, texte_court((string) ($a['commentaire'] ?? ''), 200)]);
+    return null;
+}
+
+/** Moyennes, épreuve la plus bloquante et derniers commentaires : pour la page Game Master. */
+function game_avis_resume(): array
+{
+    $r = db()->query('SELECT COUNT(*) AS nb, AVG(plaisir) AS plaisir, AVG(difficulte) AS difficulte, AVG(appris) AS appris FROM avis')->fetch();
+    $bloque = db()->query('SELECT bloque, COUNT(*) AS n FROM avis WHERE bloque >= 0 GROUP BY bloque ORDER BY n DESC, bloque LIMIT 1')->fetch();
+    return [
+        'nb'          => (int) $r['nb'],
+        'plaisir'     => $r['plaisir'] === null ? null : round((float) $r['plaisir'], 1),
+        'difficulte'  => $r['difficulte'] === null ? null : round((float) $r['difficulte'], 1),
+        'appris'      => $r['appris'] === null ? null : round((float) $r['appris'], 1),
+        'bloque'      => $bloque ? ['objectif' => objectifs()[(int) $bloque['bloque']] ?? '', 'nb' => (int) $bloque['n']] : null,
+        'commentaires' => array_column(db()->query("SELECT commentaire FROM avis WHERE commentaire <> '' ORDER BY id DESC LIMIT 6")->fetchAll(), 'commentaire'),
+    ];
+}
+
+/** Les avis en CSV, pour un tableur. */
+function game_avis_csv(): string
+{
+    $csv = "\xEF\xBB\xBF" . "date;partie;plaisir_1a5;difficulte_1a5;appris_1a5;epreuve_bloquante;commentaire\n";
+    foreach (db()->query('SELECT * FROM avis ORDER BY id')->fetchAll() as $a) {
+        $texte = str_replace(['"', ';'], ["'", ','], $a['commentaire']);
+        if (preg_match('/^[=+\-@]/', $texte)) $texte = "'" . $texte;   // un tableur ne doit pas l'exécuter comme une formule
+        $csv .= implode(';', [date('Y-m-d H:i:s', $a['ts']), $a['partie_id'], $a['plaisir'], $a['difficulte'], $a['appris'],
+            $a['bloque'] >= 0 ? objectifs()[$a['bloque']] : 'aucune', '"' . $texte . '"']) . "\n";
+    }
+    return $csv;
 }
 
 /** Détecte la clé USB du jeu : le premier lecteur (D: à Z:) qui contient urgence.sh à sa racine.

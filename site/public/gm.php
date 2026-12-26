@@ -67,7 +67,13 @@ try {
 
     /* Historique des parties : ?historique=1 (JSON) ou ?export=csv (fichier pour un tableur) */
     if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['historique'])) {
-        echo json_encode(['parties' => game_historique(40), 'resume' => game_resume_historique(), 'objectifs' => objectifs()], JSON_UNESCAPED_UNICODE);
+        echo json_encode(['parties' => game_historique(40), 'resume' => game_resume_historique(), 'objectifs' => objectifs(), 'avis' => game_avis_resume()], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['export'] ?? '') === 'avis') {
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="avis_lerna.csv"');
+        echo game_avis_csv();
         exit;
     }
     if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['export'] ?? '') === 'csv') {
@@ -120,11 +126,16 @@ try {
                 event_add('gm', "bouton simulé : $nom");
                 game_button($nom);
                 break;
-            case 'purger_apres':   // efface les parties de l'historique plus récentes que l'id donné (nettoyage après des essais)
+            case 'message':
+                if (!game_message_envoyer((string) ($in['texte'] ?? ''))) { http_response_code(400); echo json_encode(['error' => 'Message vide.'], JSON_UNESCAPED_UNICODE); exit; }
+                break;
+            case 'purger_apres':   // efface les parties (et leurs avis) plus récentes que l'id donné (nettoyage après des essais)
                 db()->prepare('DELETE FROM parties WHERE id > ?')->execute([(int) ($in['id'] ?? 0)]);
+                db()->prepare('DELETE FROM avis WHERE partie_id > ?')->execute([(int) ($in['id'] ?? 0)]);
                 break;
             case 'effacer_historique':
                 db()->exec('DELETE FROM parties');
+                db()->exec('DELETE FROM avis');
                 break;
             default:
                 http_response_code(400);

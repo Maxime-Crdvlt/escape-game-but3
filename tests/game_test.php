@@ -229,6 +229,32 @@ game_reset('test');
 check('la remise à zéro oublie les vidéos vues', game_videos_vues() === [] && !game_en_pause());
 check('chaque vidéo a un titre et trois points', count(array_filter(videos(), fn($v) => $v['titre'] !== '' && count($v['points']) === 3)) === 8);
 
+/* ---- Messages du Game Master ---- */
+game_reset('test');
+check('pas de message au départ', game_message() === null);
+check('un message vide est refusé', game_message_envoyer("   \n ") === false && game_message() === null);
+game_message_envoyer("Regardez\nle cadre " . str_repeat('é', 300));
+$m = game_message();
+check('message sur une ligne, limité à 200 caractères', str_starts_with($m['texte'], 'Regardez le cadre é') && preg_match_all('/./u', $m['texte']) === MESSAGE_MAX && $m['n'] > 0, json_encode($m));
+game_reset('test');
+check('la remise à zéro efface le message', game_message() === null);
+
+/* ---- Avis des joueurs ---- */
+$avis = ['plaisir' => 5, 'difficulte' => 3, 'appris' => 4, 'bloque' => 5, 'commentaire' => '=SOMME(A1) "super"; top'];
+check('pas d\'avis avant la fin de la partie', game_avis_ajouter($avis) !== null);
+game_login(); game_victory('test');
+check('avis enregistré après la fin', game_avis_ajouter($avis) === null);
+check('une note hors de 1 à 5 est refusée', game_avis_ajouter(['plaisir' => 9] + $avis) !== null && game_avis_ajouter(['appris' => 0] + $avis) !== null);
+game_avis_ajouter(['plaisir' => 4, 'bloque' => 99, 'commentaire' => ''] + $avis);
+$r = game_avis_resume();
+check('moyennes et épreuve la plus bloquante', $r['nb'] === 2 && $r['plaisir'] === 4.5 && $r['difficulte'] === 3.0 && $r['bloque']['nb'] === 1 && $r['bloque']['objectif'] === objectifs()[5] && count($r['commentaires']) === 1, json_encode($r));
+$csv = game_avis_csv();
+check('CSV des avis : pas de formule ni de colonne en trop', str_contains($csv, "\"'=SOMME(A1) 'super', top\"") && substr_count(explode("\n", $csv)[1], ';') === 6, $csv);
+for ($i = 0; $i < 20; $i++) game_avis_ajouter($avis);
+check('nombre d\'avis limité par partie', game_avis_resume()['nb'] === AVIS_MAX_PAR_PARTIE, (string) game_avis_resume()['nb']);
+check('une leçon par objectif', array_keys(lecons()) === array_keys(objectifs()));
+game_reset('test');
+
 /* ---- Journal ---- */
 check('journal rempli', count(events_last(100)) > 10);
 check('le journal est limité à 500 lignes', (function () { for ($i = 0; $i < 520; $i++) event_add('bruit'); return count(events_last(1000)) <= 500; })());

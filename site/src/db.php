@@ -30,6 +30,13 @@ function db(): PDO
         penalites INTEGER NOT NULL, rab INTEGER NOT NULL, objectif INTEGER NOT NULL,
         etapes TEXT NOT NULL DEFAULT '{}', indices_detail TEXT NOT NULL DEFAULT '{}'
     )");
+    /* Les avis des joueurs, donnés sur l'écran de fin. Anonymes : ni nom ni adresse. */
+    $pdo->exec("CREATE TABLE IF NOT EXISTS avis (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        ts INTEGER NOT NULL, partie_id INTEGER NOT NULL,
+        plaisir INTEGER NOT NULL, difficulte INTEGER NOT NULL, appris INTEGER NOT NULL,
+        bloque INTEGER NOT NULL, commentaire TEXT NOT NULL DEFAULT ''
+    )");
     return $pdo;
 }
 

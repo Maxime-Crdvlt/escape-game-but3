@@ -43,7 +43,12 @@ function etat(): array
         'nb_docs' => $step >= S_2FA ? count(array_filter(documents(), fn($d) => $d['etape'] <= $step)) + count(array_filter(photos(), fn($p) => $p['etape'] <= $step)) : 0,
     ];
     if ($step < S_LOGIN) $etat['intro'] = video_info('intro');
-    if (in_array($phase, ['victoire', 'defaite'], true)) $etat['stats'] = game_stats();
+    $etat['message_gm'] = game_message();
+    if (in_array($phase, ['victoire', 'defaite'], true)) {
+        $etat['stats'] = game_stats();
+        foreach (lecons() as $n => $texte) if ($n < $step) $etat['lecons'][] = ['titre' => objectifs()[$n], 'texte' => $texte];
+        $etat['epreuves'] = objectifs();
+    }
     return $etat;
 }
 
@@ -65,7 +70,7 @@ $in = json_decode(file_get_contents('php://input'), true) ?: [];
 /* ================= Applications du bureau ================= */
 if (isset($in['action'])) {
     $step = game_step();
-    if ($step < S_2FA && $in['action'] !== 'etat') refuse('Session verrouillée.');
+    if ($step < S_2FA && !in_array($in['action'], ['etat', 'avis'], true)) refuse('Session verrouillée.');
     switch ($in['action']) {
         case 'etat':
             /* Sobriété : le navigateur renvoie l'empreinte 'v' du dernier état reçu. Si rien n'a changé
@@ -82,6 +87,12 @@ if (isset($in['action'])) {
             $id = (string) ($in['id'] ?? '');
             $fait = $in['action'] === 'video_debut' ? game_video_debut($id) : game_video_fin($id);
             echo json_encode(['ok' => $fait] + etat(), JSON_UNESCAPED_UNICODE);
+            break;
+
+        case 'avis':
+            $refus = game_avis_ajouter($in);
+            if ($refus !== null) refuse($refus, 400);
+            echo json_encode(['ok' => true], JSON_UNESCAPED_UNICODE);
             break;
 
         case 'mails':

@@ -403,3 +403,20 @@ function videos(): array
             'Gardez les preuves et prévenez un responsable', 'Fuite de données personnelles : la CNIL sous 72 heures', 'Victime ? cybermalveillance.gouv.fr']],
     ];
 }
+
+/* ---- Débrief de fin : ce que chaque épreuve apprend dans la vraie vie (indexé comme objectifs()) ---- */
+function lecons(): array
+{
+    return [
+        0 => 'Un mot de passe tiré de la vie privée se devine. Choisissez une phrase longue et un gestionnaire de mots de passe.',
+        1 => 'La double authentification bloque un voleur de mot de passe, sauf si le téléphone est mal protégé. Pas de date comme PIN.',
+        2 => 'Les journaux d\'un système racontent l\'attaque : qui s\'est connecté, d\'où et à quelle heure.',
+        3 => 'Un port ouvert qui n\'est pas dans l\'inventaire est une porte d\'entrée. Comparer, puis fermer.',
+        4 => 'Après une attaque, on redémarre dans l\'ordre des dépendances, pas au hasard.',
+        5 => 'Une pièce jointe comme facture.pdf.exe est un programme. Vérifiez l\'extension et l\'expéditeur.',
+        6 => 'Chacun ne doit avoir que les droits dont il a besoin : c\'est le moindre privilège.',
+        7 => 'Une sauvegarde hors ligne, sur un support rangé à part, reste saine quand le réseau est compromis.',
+        8 => 'Un script doit être relu avant d\'être lancé : une porte dérobée tient en une ligne.',
+        9 => 'Les systèmes critiques gardent un arrêt physique, qu\'aucun programme ne peut contourner.',
+    ];
+}

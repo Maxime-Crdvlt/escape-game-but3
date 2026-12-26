@@ -128,7 +128,7 @@ L'architecture repose sur un réseau local (LAN) pour garantir la stabilité le 
     - Page Game Master et historique des parties (fait)
     - Écran d'équipe avec les rôles et messages du Game Master (fait)
     - Débrief et avis des joueurs en fin de partie (fait)
-    - Mode court de 15 min pour la JPO, avec 3 objectifs résolus d'office (fait)
+    - Trois formules au choix : Découverte 15 min, Normal 30 min (conseillé), Expert 25 min sans aide à la recherche (fait)
     - Palmarès des équipes (fait)
     - Retours lumineux et sonores sur la baie (fait, à revalider sur le matériel)
     - Vidéo introductive et vidéos de prévention (intégrées au jeu, à tourner)

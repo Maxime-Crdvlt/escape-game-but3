@@ -83,13 +83,21 @@ Chaque partie terminée (victoire, défaite, ou abandon de plus de 20 secondes) 
 - **Débrief** : sous l'écran de fin, « Ce que vous avez appris » donne la leçon de chaque objectif réussi (textes : `lecons()` dans `src/scenario.php`).
 - **Avis des joueurs** : un questionnaire anonyme (amusement, difficulté, apprentissage, épreuve la plus bloquante, remarque), jusqu'à 8 réponses par partie. La page Game Master affiche les moyennes et exporte les réponses en CSV. « Effacer l'historique » les efface aussi.
 
-## Mode court, codes variables, palmarès
+## Formules, codes variables, palmarès
+
+Avant de taper le mot de passe, les joueurs choisissent leur formule sur l'écran de connexion :
+
+| Formule | Temps | Ce qui change |
+| :-- | :-: | :-- |
+| Découverte | 15 min | le relais et les deux questions SQL sont résolus, 6 trous du script sont remplis |
+| Normal (conseillé) | 30 min | le jeu complet |
+| Expert | 25 min | le jeu complet, sans « Où chercher » ni raccourcis (les indices restent disponibles) |
 
 Réglages de la page Game Master, à choisir avant une partie (gardés d'une partie à l'autre) :
 
-- **Mode court (JPO), 15 min.** Le relais (objectif 4) et les deux questions SQL (6 et 7) sont résolus par l'équipe de Riad, avec un message aux joueurs, et 6 des 12 trous du script sont déjà remplis. Les réglages sont `OBJECTIFS_SAUTES` et `TROUS_COURT` dans `src/scenario.php`.
+- **Formule.** Par défaut les joueurs choisissent. Le Game Master peut en imposer une (Découverte quand il y a la queue à la JPO). En Découverte, le relais (objectif 4) et les deux questions SQL (6 et 7) sont résolus par l'équipe de Riad, avec un message aux joueurs, et 6 des 12 trous du script sont déjà remplis. Les réglages sont `OBJECTIFS_SAUTES` et `TROUS_COURT` dans `src/scenario.php`.
 - **Réponses variables (par défaut).** PIN du téléphone, IP du pirate, port du relais, ID de l'employé piégé et ID du superviseur sont tirés au sort à chaque partie, et tous les textes suivent. **La page Game Master les affiche** (« Réponses de cette partie »). Le mot de passe `max2018` ne change pas : il est sur le cadre photo. Choisir « toujours les mêmes » pour une démonstration.
-- **Palmarès.** Après une victoire, l'équipe saisit son nom sur l'écran de fin. Les 5 meilleures apparaissent sur l'écran d'équipe entre deux parties. Les deux modes ont chacun leur classement.
+- **Palmarès.** Après une victoire, l'équipe saisit son nom sur l'écran de fin. Les 5 meilleures apparaissent sur l'écran d'équipe entre deux parties. Chaque formule a son classement.
 
 ## Habillage
 

@@ -35,7 +35,7 @@ La partie dure 30 minutes. La jauge de fuite monte toute seule jusqu'à 100 % (d
 | 5 | Serveurs (**boutons physiques**) | Redémarrer les 4 serveurs dans l'ordre de leurs dépendances, avec les boutons de la baie. **L'ordre est tiré au hasard à chaque partie** | 4 min |
 | 6 | Suspect (SQL) | Écrire une requête avec JOIN pour trouver qui a ouvert le fichier `.pdf.exe` : `suspect 5002` | 4 min |
 | 7 | Superviseur (SQL) | Croiser `personnel` et `habilitations` : `auth 4117` | 3 min |
-| 8 | Script d'urgence | `run urgence.sh` : l'alarme se déclenche (sirène, LED rouge) | 1 min |
+| 8 | Coffre et clé USB | Code `4117` dans le Coffre d'urgence, clé USB branchée, `urgence.sh` glissé dans le coffre : l'alarme se déclenche (sirène, LED rouge) | 2 min |
 | 9 | Code à trous | Dans l'éditeur urgence.sh, remplir **12 trous** (Python et MQTT) pour réparer la procédure d'arrêt | 5 min |
 | 10 | Kill switch (**bouton physique**) | Appuyer sur le bouton ARRÊT : victoire. Avant l'objectif 9, le bouton est refusé (+3 %) | 1 min |
 
@@ -62,7 +62,7 @@ Les boutons serveur de la carte sont `serveur1` à `serveur4`, sur les prises A0
 
 ## Page Game Master
 
-http://127.0.0.1:8000/gm.html : phase, temps restant, jauge, état de la carte, du pont et du téléphone, liste des objectifs réussis, nombre d'indices utilisés, ordre de redémarrage de la partie, journal de la partie et **historique des parties**. Les actions sont protégées par un code (`lerna` par défaut, à changer avec la variable `LERNA_GM_PIN`) :
+http://127.0.0.1:8000/gm.html : phase, temps restant, jauge, état de la carte, du pont et du téléphone, liste des objectifs réussis, nombre d'indices utilisés, ordre de redémarrage de la partie, journal de la partie et **historique des parties**. Toute la page (lecture, historique, export et actions) demande un code : `lerna` par défaut, **à changer avant la JPO** avec la variable `LERNA_GM_PIN`, car ce code se devine. Les actions :
 
 - **+5 min (rab)** : trois fois au maximum
 - **Valider la victoire**
@@ -74,7 +74,7 @@ Une partie terminée se relance avec le bouton DÉMARRAGE de la baie.
 
 ### Historique des parties
 
-Chaque partie terminée (victoire, défaite, ou abandon de plus de 20 secondes) est enregistrée dans la base : date, issue, **temps mis**, jauge finale, **indices utilisés** (et à quel objectif), erreurs, pénalités, rab, objectif atteint, et le temps passé sur chaque objectif. L'historique survit aux remises à zéro. La page Game Master en affiche un résumé (record, temps moyen, indices et erreurs moyens) et permet de l'**exporter en CSV** (http://127.0.0.1:8000/gm.php?export=csv, s'ouvre dans Excel). L'écran de victoire montre le classement de l'équipe parmi les parties gagnées.
+Chaque partie terminée (victoire, défaite, ou abandon de plus de 20 secondes) est enregistrée dans la base : date, issue, **temps mis**, jauge finale, **indices utilisés** (et à quel objectif), erreurs, pénalités, rab, objectif atteint, et le temps passé sur chaque objectif. L'historique survit aux remises à zéro. La page Game Master en affiche un résumé (record, temps moyen, indices et erreurs moyens) et permet de l'**exporter en CSV** (bouton « Exporter en CSV », s'ouvre dans Excel). L'écran de victoire montre le classement de l'équipe parmi les parties gagnées.
 
 ## Les épreuves en détail
 

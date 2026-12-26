@@ -62,6 +62,8 @@ Grove_LED_Bar* barre = nullptr;   // créée dans setup() : son constructeur con
 Phase phase = ATTENTE;
 bool  alarme = false;
 int   jauge = 0;
+int   robotSignal = -1;   // mission bonus (lerna/robot) : -1 = pas de robot, sinon 0 à 10 LED
+long  robotSeq = -1;      // numéro du dernier déplacement déjà signalé
 char  message[17] = "";   // lerna/msg
 
 // --- Affichage ---
@@ -111,6 +113,7 @@ void afficherLeds() {
   digitalWrite(PIN_LED_VERTE, (phase == JEU || phase == VICTOIRE) ? HIGH : LOW);
   if (!alarme) digitalWrite(PIN_LED_ROUGE, LOW);   // en alarme, la LED rouge clignote avec la sirène
   int niveau = (jauge + 5) / 10;                   // 0 à 100 % -> 0 à 10 LED
+  if (robotSignal >= 0 && phase == JEU) niveau = robotSignal;   // pendant le robot : détecteur chaud / froid
   if (niveau != dernierNiveauBarre && barre) { barre->setLevel(niveau); dernierNiveauBarre = niveau; }
 }
 
@@ -195,6 +198,24 @@ void changerPhase(Phase nouvelle) {
   else if (ancienne == VICTOIRE) deplacerServo(SERVO_FERME);
 }
 
+/* Mission bonus : "signal,numéro,événement" (D déplacement, M mur, T objet trouvé), ou OFF. */
+void robot(const char* msg) {
+  if (!strcmp(msg, "OFF")) { robotSignal = -1; robotSeq = -1; return; }
+  int signal = 0; long seq = 0; char evt = ' ';
+  if (sscanf(msg, "%d,%ld,%c", &signal, &seq, &evt) < 2) return;
+  bool nouveau = robotSeq >= 0 && seq != robotSeq;   // pas de son pour un message déjà connu
+  robotSignal = constrain(signal, 0, 10);
+  robotSeq = seq;
+  if (!nouveau || phase != JEU || alarme) return;
+  if (evt == 'M') {                 // mur : note grave et LED rouge
+    digitalWrite(PIN_LED_ROUGE, HIGH); bip(200, 120); digitalWrite(PIN_LED_ROUGE, LOW);
+  } else if (evt == 'T') {          // objet trouvé : la LED verte clignote avec la mélodie
+    for (int i = 0; i < 3; i++) { digitalWrite(PIN_LED_VERTE, LOW); delay(60); digitalWrite(PIN_LED_VERTE, HIGH); bip(900 + 250 * i, 100); }
+  } else {                          // plus le bip est aigu, plus on est près
+    bip(500 + 150 * robotSignal, 35);
+  }
+}
+
 void onMessage(char* topic, byte* payload, unsigned int len) {
   char msg[16];
   if (len > sizeof(msg) - 1) len = sizeof(msg) - 1;
@@ -202,7 +223,9 @@ void onMessage(char* topic, byte* payload, unsigned int len) {
   msg[len] = 0;
   Serial.print("MQTT "); Serial.print(topic); Serial.print(" = "); Serial.println(msg);
 
-  if (!strcmp(topic, "lerna/alarme")) {
+  if (!strcmp(topic, "lerna/robot")) {
+    robot(msg);
+  } else if (!strcmp(topic, "lerna/alarme")) {
     alarme = !strcmp(msg, "ON");
   } else if (!strcmp(topic, "lerna/jauge")) {
     jauge = constrain(atoi(msg), 0, 100);
@@ -245,6 +268,7 @@ void maintenirReseau() {
       mqtt.subscribe("lerna/jauge");
       mqtt.subscribe("lerna/msg");
       mqtt.subscribe("lerna/coffre");
+      mqtt.subscribe("lerna/robot");
       dernierL1[0] = dernierL2[0] = 0;   // on force le réaffichage
       afficherPhase();
     } else {

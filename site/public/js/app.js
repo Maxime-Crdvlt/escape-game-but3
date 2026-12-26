@@ -282,6 +282,7 @@ const ICONES = [
   { id: 'corbeille', dessin: 'corbeille', nom: 'Corbeille', ouvre: () => ouvrirDocuments('Corbeille') },
   { id: 'pdf', dessin: 'pdf', nom: 'Rapport_T3.pdf', ouvre: () => ouvrirDocuments('Rapports', 'rapport-t3') },
   { id: 'calc', dessin: 'calc', nom: 'Calculatrice', ouvre: () => fenetres.calc.ouvrir() },
+  { id: 'robot', dessin: 'robot', nom: 'Robot des gaines', ouvre: () => fenetres.robot.ouvrir() },
 ];
 
 function construireBureau() {
@@ -309,6 +310,7 @@ function construireBureau() {
   construireGalerie(geo(.15, .08, .56, .72));
   construireNavigateur(geo(.12, .06, .62, .80));
   construireCalculatrice({ x: Math.round(L * .40), y: Math.round(H * .12), w: 290, h: 400 });
+  construireRobot(geo(.08, .04, .59, .76));   // laisse la place au panneau de mission
   construireMission();
   $('btn-indice').onclick = demanderIndice;
   horloge(); setInterval(horloge, 10000);
@@ -386,7 +388,7 @@ let confirmerIndice = null;
 async function demanderIndice() {
   const b = $('btn-indice');
   if (!confirmerIndice) {
-    b.textContent = 'Confirmer : +5 % de fuite';
+    b.textContent = S.indices_offerts ? 'Confirmer : indice gratuit' : 'Confirmer : +5 % de fuite';
     confirmerIndice = setTimeout(() => { confirmerIndice = null; b.textContent = 'Indice'; }, 3500);
     return;
   }
@@ -395,7 +397,7 @@ async function demanderIndice() {
     const d = await action('indice');
     appliquerEtat(d);
     if (d.texte === null) { toast('Plus d\'indice', 'Vous avez tout ce qu\'il faut pour cet objectif.', 'indice'); return; }
-    toast('Indice ' + d.niveau + '/' + d.total + '  (+5 % de fuite)', d.texte, 'indice', 60000);
+    toast('Indice ' + d.niveau + '/' + d.total + (d.offert ? '  (gratuit)' : '  (+5 % de fuite)'), d.texte, 'indice', 60000);
     terminalEcrire('INDICE ' + d.niveau + '/' + d.total + '\n> ' + d.texte, 'sys-msg');
   } catch (e) { toast('Erreur', 'Serveur injoignable.', 'alerte'); }
 }

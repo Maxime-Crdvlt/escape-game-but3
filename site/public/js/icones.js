@@ -17,6 +17,7 @@ const DESSINS = {
   fichier: `<path d="M10 4h20l9 9v31H10z" fill="#f4f1ea" ${TRAIT}/><path d="M30 4v9h9M16 22h16M16 28h16M16 34h10" fill="none" ${TRAIT}/>`,
   alerte: `<path d="M24 6l20 36H4z" fill="#f2c14e" ${TRAIT}/><path d="M24 19v11M24 35v1" stroke="#15202b" stroke-width="4" stroke-linecap="round"/>`,
   usb: `<rect x="17" y="4" width="14" height="11" fill="#c9d1d9" ${TRAIT}/><path d="M21 8v3M27 8v3" ${TRAIT}/><rect x="12" y="15" width="24" height="29" rx="3" fill="#4a5663" ${TRAIT}/>`,
+  robot: `<rect x="10" y="16" width="28" height="20" rx="3" fill="#c9d1d9" ${TRAIT}/><circle cx="19" cy="25" r="3.5" fill="#f2a03d" ${TRAIT}/><circle cx="29" cy="25" r="3.5" fill="#f2a03d" ${TRAIT}/><path d="M24 16V9M16 36v6M32 36v6M11 42h10M27 42h10" fill="none" ${TRAIT}/><circle cx="24" cy="8" r="2.5" fill="#e5534b" ${TRAIT}/>`,
   cadenas: `<path d="M16 22v-7a8 8 0 0 1 16 0v7" fill="none" stroke="#f4f1ea" stroke-width="5"/><rect x="10" y="21" width="28" height="22" fill="#f2c14e" ${TRAIT}/><path d="M24 29v6" ${TRAIT}/>`,
 };
 

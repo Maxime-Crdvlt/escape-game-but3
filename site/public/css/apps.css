@@ -193,3 +193,18 @@
 .video-bouton { margin-top: 20px; padding: 10px 34px; font-size: 16px; border: 0; border-radius: 6px; background: #2f7dd1; color: #fff; cursor: pointer; }
 .video-bouton:disabled { background: #3a4a5a; cursor: default; }
 #btn-briefing { margin-top: 18px; padding: 8px 18px; border: 1px solid rgba(255,255,255,.45); border-radius: 20px; background: transparent; color: #fff; cursor: pointer; }
+
+/* Robot des gaines */
+.robot { display: flex; flex: 1; min-height: 0; background: #14181a; color: #d9dee2; font-size: 13px; }
+.robot-carte { flex: 1; min-width: 0; position: relative; display: flex; align-items: center; justify-content: center; padding: 10px; }
+.robot-carte canvas { max-width: 100%; max-height: 100%; }
+#robot-raison { position: absolute; left: 24px; right: 24px; padding: 14px; text-align: center; background: #14181a; border: 1px solid #5b6b73; }
+#robot-raison[hidden] { display: none; }
+.robot-cote { width: 210px; padding: 6px 14px; border-left: 1px solid #2c353a; overflow: auto; }
+.robot-titre { margin: 12px 0 5px; color: #8d99a1; }
+#robot-signal { display: flex; gap: 2px; }
+#robot-signal i { flex: 1; height: 16px; background: #2c353a; }
+#robot-signal i.on { background: #f2c14e; }
+.robot-cote ul { margin: 0; padding-left: 18px; }
+.robot-cote td { padding: 1px 14px 1px 0; }
+#robot-offerts { margin-top: 8px; color: #f2c14e; }

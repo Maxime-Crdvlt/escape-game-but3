@@ -11,7 +11,7 @@ class MqttLite
 
     public function __construct(
         private string $host = 'localhost',
-        private int $port = 1883,
+        private int $port = 1884,
         private string $clientId = 'lerna-php',
         private int $keepAlive = 30,
         private ?array $will = null   // ['topic' => ..., 'payload' => ..., 'retain' => bool]

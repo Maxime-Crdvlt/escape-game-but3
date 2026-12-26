@@ -3,7 +3,7 @@
    - écoute les boutons physiques (lerna/bouton/...) et l'état de la carte (lerna/carte/etat)
    - publie l'alarme, la phase et la jauge dès que la partie change
    Se lance dans un terminal à part :  php site/bin/bridge.php   (start.ps1 le fait tout seul)
-   Variables : LERNA_MQTT_HOST (défaut localhost), LERNA_MQTT_PORT (défaut 1883), LERNA_DB. */
+   Variables : LERNA_MQTT_HOST (défaut localhost), LERNA_MQTT_PORT (défaut 1884), LERNA_DB. */
 
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/../src/game.php';

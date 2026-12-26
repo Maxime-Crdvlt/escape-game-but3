@@ -19,7 +19,7 @@ const char* mqtt_server = MQTT_SERVER_IP;    // IP du PC (ou du Raspberry Pi) qu
 #ifdef MQTT_SERVER_PORT
 const uint16_t mqtt_port = MQTT_SERVER_PORT;
 #else
-const uint16_t mqtt_port = 1883;
+const uint16_t mqtt_port = 1884;
 #endif
 
 // --- Branchements (prises de la carte d'extension) ---

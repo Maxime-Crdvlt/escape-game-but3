@@ -35,13 +35,14 @@ if ($siteOk) {
     $r = @file_get_contents('http://127.0.0.1:8000/gm.php', false, stream_context_create(['http' => ['timeout' => 3]]));
     $phase = $r ? (json_decode($r, true)['phase'] ?? null) : null;
 }
-$brokerOk = repond($hote, 1883);
+$port = (int) (getenv('LERNA_MQTT_PORT') ?: 1884);
+$brokerOk = repond($hote, $port);
 
 $tests = [
     ['game_test.php',    'Règles du jeu',                 [],           null],
     ['puzzles_test.php', 'Épreuves, SQL, code à trous',   [],           null],
-    ['mqtt_test.php',    'Client MQTT',                   [$hote],      $brokerOk ? null : "Mosquitto ne répond pas sur $hote:1883"],
-    ['bridge_test.php',  'Pont carte <-> jeu',            [$hote],      $brokerOk ? null : "Mosquitto ne répond pas sur $hote:1883"],
+    ['mqtt_test.php',    'Client MQTT',                   [$hote],      $brokerOk ? null : "Mosquitto ne répond pas sur $hote:$port"],
+    ['bridge_test.php',  'Pont carte <-> jeu',            [$hote],      $brokerOk ? null : "Mosquitto ne répond pas sur $hote:$port"],
     ['smoke.php',        'Partie complète via le site',   [],           !$siteOk ? 'le site ne tourne pas (site/bin/start.ps1)'
                                                                           : (in_array($phase, ['jeu', 'alarme'], true) ? "une partie est en cours (phase : $phase), le test la remettrait à zéro" : null)],
 ];

@@ -4,7 +4,7 @@
 require __DIR__ . '/../site/src/mqtt_lite.php';
 
 $host = $argv[1] ?? (getenv('LERNA_MQTT_HOST') ?: 'localhost');
-$port = (int) ($argv[2] ?? (getenv('LERNA_MQTT_PORT') ?: 1883));
+$port = (int) ($argv[2] ?? (getenv('LERNA_MQTT_PORT') ?: 1884));
 $fails = 0;
 function check(string $name, bool $ok, string $detail = ''): void {
     global $fails;

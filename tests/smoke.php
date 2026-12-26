@@ -290,6 +290,27 @@ gm('usb');
 call('reset');
 gm('options', $reglages);
 
+echo "\n-- Choix de la formule par les joueurs --\n";
+call('reset');
+gm('options', ['codes' => 'fixes', 'mode' => 'choix']);
+$r = act('etat');
+check('trois formules proposées, Normal choisie et conseillée', count($r['formules']['liste'] ?? []) === 3 && $r['formules']['choisie'] === 'normal'
+    && array_column($r['formules']['liste'], 'conseillee') === [false, true, false] && $r['formules']['imposee'] === false, json_encode($r['formules'] ?? $r));
+$r = act('formule', ['id' => 'expert']);
+check('choix Expert avant la connexion : 25 min', ($r['ok'] ?? false) === true && $r['mode'] === 'expert' && $r['duree'] === 1500, json_encode([$r['mode'] ?? null, $r['duree'] ?? $r]));
+$r = call('login max2018');
+check('pas de piste en Expert', $r['mission']['piste'] === '' && $r['mission']['contexte'] !== '', json_encode($r['mission']));
+$r = act('formule', ['id' => 'court']);
+check('plus de changement après la connexion', isset($r['erreur']), json_encode($r));
+call('2fa ' . (tel('0712')['code'] ?? ''));
+$r = call('statut');
+check('la commande statut ne donne pas la piste en Expert', str_contains($r['message'], 'CONTEXTE') && !str_contains($r['message'], 'PISTE'), $r['message']);
+call('reset');
+gm('options', ['mode' => 'court']);
+$r = act('formule', ['id' => 'expert']);
+check('formule imposée par le Game Master : pas de choix', isset($r['erreur']) && act('etat')['formules']['imposee'] === true, json_encode($r));
+gm('options', $reglages);
+
 echo "\n-- Divers --\n";
 $r = call('reset');
 check('reset final', ($r['reset'] ?? false) === true && $r['phase'] === 'attente');

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Écran d'équipe - L.E.R.N.A.</title>
+<style>
+  /* Un tableau d'affichage, lisible depuis le fond de la salle : noir, blanc, et le jaune pour ce qui vous concerne. */
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:#101010; color:#f2f2f2; font-family:Bahnschrift, "Roboto Condensed", "Arial Narrow", Arial, sans-serif; font-size:clamp(17px, 1.7vw, 23px); line-height:1.35; }
+  main { max-width:1150px; margin:0 auto; padding:2vw 3vw; }
+  header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:0 30px; border-bottom:4px solid #f2f2f2; padding-bottom:10px; }
+  #chrono { font-size:clamp(72px, 15vw, 170px); line-height:.95; font-variant-numeric:tabular-nums; }
+  .chiffres { text-align:right; font-size:1.25em; font-variant-numeric:tabular-nums; }
+  #jauge { height:10px; background:#333; }
+  #fill { height:100%; width:0; background:#f2f2f2; transition:width .4s; }
+  body.alarme #chrono, body.alarme #fill { color:#ff5a36; }
+  body.alarme #fill { background:#ff5a36; }
+  body.alarme header { border-color:#ff5a36; }
+  #message { display:none; background:#f2f2f2; color:#101010; padding:10px 16px; margin-top:18px; font-size:1.15em; }
+  #titre { font-size:1.9em; line-height:1.15; margin:26px 0 8px; }
+  #piste { color:#ffd200; margin-top:8px; }
+  table { width:100%; border-collapse:collapse; margin-top:30px; }
+  caption { text-align:left; color:#9a9a9a; padding-bottom:6px; }
+  tr { border-top:1px solid #4a4a4a; }
+  tr:last-child { border-bottom:1px solid #4a4a4a; }
+  th, td { text-align:left; vertical-align:top; padding:12px 14px; }
+  th { font-size:1.25em; font-weight:700; white-space:nowrap; width:1%; }
+  td { color:#c4c4c4; }
+  tr.actif { background:#ffd200; }
+  tr.actif th, tr.actif td { color:#101010; }
+  tr.actif th::before { content:'▶ '; }
+  @media (max-width:600px) {
+    tr, th, td { display:block; width:auto; }
+    th { padding-bottom:0; } td { padding-top:2px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div id="chrono">--:--</div>
+    <div class="chiffres">
+      <div id="avancee">Objectif 0 sur 10</div>
+      <div>Fuite <span id="leak">0 %</span></div>
+    </div>
+  </header>
+  <div id="jauge"><div id="fill"></div></div>
+
+  <p id="message"></p>
+
+  <h1 id="titre">Connexion au serveur…</h1>
+  <p id="contexte"></p>
+  <p id="piste"></p>
+
+  <table>
+    <caption>Choisissez chacun un rôle. La ligne jaune mène l'objectif en cours.</caption>
+    <tbody id="roles"></tbody>
+  </table>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+/* 'etapes' : les objectifs (0 à 9) que ce rôle mène. Entre deux, chacun garde son travail de fond. */
+const ROLES = [
+  { nom: 'Enquêteur', etapes: [0, 1], texte: 'Fouille la salle, les mails, les photos et le téléphone. Note les noms, les dates et les chiffres.' },
+  { nom: 'Analyste', etapes: [2, 8], texte: 'Lit le journal dans le terminal et relit le script. Garde la documentation sous la main.' },
+  { nom: 'Réseau', etapes: [3], texte: 'Compare la carte réseau à l\'inventaire. Repère quel serveur dépend de quel autre.' },
+  { nom: 'Base de données', etapes: [5, 6], texte: 'Écrit les requêtes SQL avec le guide et les notes de l\'Enquêteur.' },
+  { nom: 'Technicien', etapes: [4, 7, 9], texte: 'Gère les boutons de la baie, le coffre et la clé USB. Annonce le temps qui reste.' },
+];
+const etatLu = { v: null };
+let S = null, ref = { valeur: null, t: 0 };
+
+for (const r of ROLES) {
+  r.ligne = $('roles').insertRow();
+  const nom = document.createElement('th'); nom.textContent = r.nom;
+  const texte = document.createElement('td'); texte.textContent = r.texte;
+  r.ligne.append(nom, texte);
+}
+
+function mmss(s) { return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+
+function majChrono() {
+  if (!S || ref.valeur === null) { $('chrono').textContent = '--:--'; return; }
+  const fini = S.phase === 'victoire' || S.phase === 'defaite';
+  const ecoule = S.pause || fini ? 0 : Math.floor((Date.now() - ref.t) / 1000);
+  $('chrono').textContent = mmss(Math.max(0, ref.valeur - ecoule));
+}
+
+function afficher(d) {
+  S = d;
+  ref = { valeur: d.restant, t: Date.now() };
+  document.body.className = d.phase === 'alarme' ? 'alarme' : '';
+  $('leak').textContent = d.leak + ' %';
+  $('fill').style.width = d.leak + '%';
+  $('avancee').textContent = 'Objectif ' + Math.min(10, d.step + 1) + ' sur 10';
+
+  let titre = d.mission.titre, contexte = d.mission.contexte, piste = 'Où chercher : ' + d.mission.piste;
+  if (d.phase === 'victoire') [titre, contexte, piste] = ['L.E.R.N.A. est arrêté', 'Bravo. Donnez votre avis sur l\'écran principal.', ''];
+  else if (d.phase === 'defaite') [titre, contexte, piste] = ['Les données sont parties', 'Donnez votre avis sur l\'écran principal.', ''];
+  else if (d.phase === 'attente') [titre, contexte] = ['En attente des joueurs', 'La partie commence quand le poste de Kovac est déverrouillé.'];
+  $('titre').textContent = titre;
+  $('contexte').textContent = contexte;
+  $('piste').textContent = piste;
+
+  const enCours = ['attente', 'jeu', 'alarme'].includes(d.phase);
+  for (const r of ROLES) r.ligne.className = enCours && r.etapes.includes(d.step) ? 'actif' : '';
+
+  const m = d.message_gm;
+  $('message').style.display = m ? 'block' : 'none';
+  $('message').textContent = m ? 'Commandant Riad : ' + m.texte : '';
+  majChrono();
+}
+
+/* Même demande légère que le poste principal : si rien n'a changé, le serveur répond en quelques octets. */
+async function sync() {
+  try {
+    const r = await fetch('api.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'etat', v: etatLu.v }) });
+    const d = await r.json();
+    if (d.leak !== undefined) { etatLu.v = d.v; afficher(d); }
+  } catch (e) { $('titre').textContent = 'Serveur injoignable, nouvel essai…'; etatLu.v = null; }
+}
+sync();
+setInterval(sync, 2000);
+setInterval(majChrono, 500);
+</script>
+</body>
+</html>

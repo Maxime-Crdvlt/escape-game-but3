@@ -60,6 +60,7 @@ if (-not $Local -and $ipLan) {
     Write-Host ""
     Write-Host "A ouvrir sur les autres appareils (meme Wi-Fi que ce PC) :" -ForegroundColor Cyan
     Write-Host "  Telephone de Kovac : http://${ipLan}:$Port/telephone.html" -ForegroundColor Cyan
+Write-Host "  Ecran d'equipe     : http://${ipLan}:$Port/equipe.html" -ForegroundColor Cyan
     Write-Host "  Game Master        : http://${ipLan}:$Port/gm.html" -ForegroundColor Cyan
     Write-Host "  (Windows peut demander d'autoriser PHP : cocher aussi les reseaux publics si c'est un partage de connexion.)"
     Write-Host ""

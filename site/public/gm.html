@@ -60,6 +60,14 @@
   </div>
 
   <div class="card">
+    <div class="label">Code Game Master</div>
+    <div class="actions" style="margin-top:8px">
+      <input id="pin" type="password" placeholder="Code GM" autocomplete="off">
+      <span id="msg"></span>
+    </div>
+  </div>
+
+  <div class="card">
     <div class="label">Adresses à ouvrir sur les autres appareils (même Wi-Fi que le PC)</div>
     <div id="adresses" style="margin-top:6px; line-height:1.9">-</div>
   </div>
@@ -72,7 +80,6 @@
     <div class="card">
       <div class="label">Actions du Game Master</div>
       <div class="actions" style="margin-top:8px">
-        <input id="pin" type="password" placeholder="Code GM" autocomplete="off">
         <button data-action="rab">+5 min (rab)</button>
         <button data-action="victoire">Valider la victoire</button>
         <button data-action="reset" class="danger">Nouvelle partie</button>
@@ -90,7 +97,6 @@
       <div class="petit" style="margin-top:6px">Secours si la carte ne répond pas. Boutons des serveurs : 1 = web, 2 = archives, 3 = BD, 4 = routeur.</div>
       <div class="label" style="margin-top:14px">Ordre de redémarrage de cette partie</div>
       <div id="ordre" style="margin-top:6px">-</div>
-      <div id="msg" style="margin-top:8px"></div>
     </div>
   </div>
 
@@ -99,7 +105,7 @@
     <div id="resume" class="petit" style="margin-bottom:8px"></div>
     <div style="overflow-x:auto"><table id="histo"><thead><tr><td>Date</td><td>Issue</td><td>Durée</td><td>Fuite</td><td>Indices</td><td>Erreurs</td><td>Objectif atteint</td></tr></thead><tbody id="histo-lignes"></tbody></table></div>
     <div class="actions" style="margin-top:10px">
-      <a href="gm.php?export=csv"><button>⬇ Exporter en CSV</button></a>
+      <button id="histo-csv">⬇ Exporter en CSV</button>
       <button id="histo-effacer" class="danger">Effacer l'historique</button>
     </div>
   </div>
@@ -119,7 +125,21 @@ let objectifsConstruits = false;
 function hhmmss(ts) { return new Date(ts * 1000).toLocaleTimeString('fr-FR'); }
 function mmss(s) { return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
 
+/* Sans le code, le serveur ne donne que la phase : on vide tout le reste de la page. */
+function verrouiller(d) {
+  $('phase').textContent = NOMS[d.phase] || d.phase;
+  $('phase').className = 'big phase-' + d.phase;
+  for (const id of ['restant', 'leak', 'ordre', 'adresses']) $(id).textContent = '-';
+  for (const id of ['rab', 'indices', 'resume']) $(id).textContent = '';
+  for (const id of ['objectifs', 'journal', 'histo-lignes']) $(id).innerHTML = '';
+  $('fill').style.width = '0';
+  for (const id of ['d-carte', 'd-pont', 'd-tel']) $(id).className = 'dot';
+  $('adresses').dataset.ip = '';
+  $('msg').textContent = $('pin').value ? 'Code Game Master incorrect.' : 'Entrez le code Game Master pour afficher la partie.';
+}
+
 function render(d) {
+  if (d.verrouille) { verrouiller(d); return false; }
   $('phase').textContent = NOMS[d.phase] || d.phase;
   $('phase').className = 'big phase-' + d.phase;
   $('restant').textContent = d.restant === null ? '-' : mmss(d.restant);
@@ -164,7 +184,10 @@ function render(d) {
     for (const t of [hhmmss(e.ts), e.type, e.detail]) { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); }
     $('journal').appendChild(tr);
   }
+  return true;
 }
+
+const entetes = () => ({ 'X-GM-Pin': $('pin').value });
 
 async function appel(options) {
   const r = await fetch('gm.php', options);
@@ -174,7 +197,7 @@ async function appel(options) {
 }
 
 async function rafraichir() {
-  try { render(await appel({})); $('msg').textContent = ''; }
+  try { if (render(await appel({ headers: entetes() }))) $('msg').textContent = ''; }
   catch (e) { $('msg').textContent = 'Serveur injoignable.'; }
 }
 
@@ -205,7 +228,8 @@ const ISSUES = { victoire: ['Victoire', 'var(--ok)'], defaite: ['Défaite', 'var
 let dernierePhase = null;
 async function chargerHistorique() {
   let h;
-  try { h = await (await fetch('gm.php?historique=1')).json(); } catch (e) { return; }
+  try { h = await (await fetch('gm.php?historique=1', { headers: entetes() })).json(); } catch (e) { return; }
+  if (h.verrouille) return;
   const s = h.resume;
   $('resume').textContent = s.parties + ' partie' + (s.parties > 1 ? 's' : '') + ' : ' + s.victoires + ' victoire(s), ' + s.defaites + ' défaite(s), ' + s.abandons + ' abandon(s)' +
     (s.meilleur !== null ? ' · record ' + mmss(s.meilleur) + ', temps moyen des victoires ' + mmss(s.moyenne) : '') +
@@ -225,6 +249,21 @@ $('histo-effacer').addEventListener('click', async () => {
   if (!confirm('Effacer tout l\'historique des parties ? Cette action est définitive.')) return;
   await envoyer({ action: 'effacer_historique' });
   chargerHistorique();
+});
+
+$('histo-csv').addEventListener('click', async () => {
+  const r = await fetch('gm.php?export=csv', { headers: entetes() });
+  if (!(r.headers.get('content-type') || '').startsWith('text/csv')) { $('msg').textContent = 'Entrez le code Game Master.'; return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(await r.blob()); a.download = 'historique_lerna.csv'; a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+/* Le code reste saisi quand on recharge l'onglet (et seulement dans cet onglet). */
+try { $('pin').value = sessionStorage.getItem('lerna_gm_pin') || ''; } catch (e) { /* stockage indisponible */ }
+$('pin').addEventListener('input', () => {
+  try { sessionStorage.setItem('lerna_gm_pin', $('pin').value); } catch (e) { /* tant pis */ }
+  rafraichir(); chargerHistorique();
 });
 
 rafraichir(); chargerHistorique();

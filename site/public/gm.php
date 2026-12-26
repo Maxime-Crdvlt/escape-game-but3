@@ -51,7 +51,20 @@ function gm_state(): array
     ];
 }
 
+function gm_pin_valide(string $recu): bool
+{
+    return hash_equals(getenv('LERNA_GM_PIN') ?: GM_PIN_DEFAUT, $recu);
+}
+
 try {
+    /* Ordre des serveurs, journal, historique : tout ce que montre cette page donne des réponses du jeu.
+       Sans le code (en-tête X-GM-Pin), la lecture ne renvoie que la phase, dont tests/run_all.php se sert. */
+    if ($_SERVER['REQUEST_METHOD'] === 'GET' && !gm_pin_valide((string) ($_SERVER['HTTP_X_GM_PIN'] ?? ''))) {
+        game_tick();
+        echo json_encode(['phase' => game_phase(), 'verrouille' => true], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
     /* Historique des parties : ?historique=1 (JSON) ou ?export=csv (fichier pour un tableur) */
     if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['historique'])) {
         echo json_encode(['parties' => game_historique(40), 'resume' => game_resume_historique(), 'objectifs' => objectifs()], JSON_UNESCAPED_UNICODE);
@@ -69,8 +82,7 @@ try {
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $in = json_decode(file_get_contents('php://input'), true) ?: [];
-        $pin = getenv('LERNA_GM_PIN') ?: GM_PIN_DEFAUT;
-        if (!hash_equals($pin, (string) ($in['pin'] ?? ''))) {
+        if (!gm_pin_valide((string) ($in['pin'] ?? ''))) {
             http_response_code(403);
             echo json_encode(['error' => 'Code Game Master incorrect.'], JSON_UNESCAPED_UNICODE);
             exit;

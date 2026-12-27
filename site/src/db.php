@@ -30,9 +30,9 @@ function db(): PDO
         penalites INTEGER NOT NULL, rab INTEGER NOT NULL, objectif INTEGER NOT NULL,
         etapes TEXT NOT NULL DEFAULT '{}', indices_detail TEXT NOT NULL DEFAULT '{}'
     )");
-    /* Colonnes ajoutées après coup (nom d'équipe, mode) : les bases existantes sont mises à niveau sans rien perdre. */
+    /* Colonnes ajoutées après coup (nom d'équipe, mode, choix de l'épilogue) : les bases existantes sont mises à niveau sans rien perdre. */
     $colonnes = array_column($pdo->query('PRAGMA table_info(parties)')->fetchAll(), 'name');
-    foreach (['equipe' => "TEXT NOT NULL DEFAULT ''", 'mode' => "TEXT NOT NULL DEFAULT 'normal'"] as $nom => $type) {
+    foreach (['equipe' => "TEXT NOT NULL DEFAULT ''", 'mode' => "TEXT NOT NULL DEFAULT 'normal'", 'choix' => "TEXT NOT NULL DEFAULT ''"] as $nom => $type) {
         if (in_array($nom, $colonnes, true)) continue;
         try { $pdo->exec("ALTER TABLE parties ADD COLUMN $nom $type"); } catch (PDOException $e) { /* ajoutée au même moment par le pont */ }
     }

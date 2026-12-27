@@ -45,6 +45,8 @@ function etat(): array
     ];
     if ($step < S_LOGIN) $etat['intro'] = video_info('intro');
     $etat['message_gm'] = game_message();
+    $etat['calme'] = state_get('option_calme') === '1';
+    if ($phase === 'victoire') $etat['epilogue'] = epilogue_vue();
     $etat['mode'] = game_mode();
     $etat['formule'] = FORMULES[game_mode()]['nom'];
     if (game_mode() === 'expert') $etat['mission']['piste'] = '';
@@ -157,6 +159,12 @@ if (isset($in['action'])) {
             $vue = robot_vue();
             $v = substr(md5(json_encode($vue)), 0, 10);
             echo json_encode(!$extra && ($in['v'] ?? '') === $v ? ['inchange' => true] : $vue + ['v' => $v] + $extra, JSON_UNESCAPED_UNICODE);
+            break;
+
+        case 'choix':   // épilogue : même règle que les boutons, un appui vise et un second confirme
+            $r = epilogue_appui((string) ($in['id'] ?? ''));
+            if ($r === 'refuse') refuse('Le vote n\'est pas ouvert.', 409);
+            echo json_encode(['ok' => true, 'resultat' => $r] + etat(), JSON_UNESCAPED_UNICODE);
             break;
 
         case 'baie':   // l'application Baie serveurs

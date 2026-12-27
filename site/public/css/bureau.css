@@ -197,3 +197,21 @@
         #fin .debrief-equipe { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 14px; }
         #fin .debrief-equipe input[type="text"] { width: 240px; margin: 0; }
         #fin .debrief-equipe .retour { flex-basis: 100%; margin: 0; }
+
+        /* Épilogue : le vote de l'équipe */
+        #fin .epilogue { max-width: 760px; text-align: left; }
+        #fin .epilogue h2 { font-size: 30px; font-weight: 600; margin: 0 0 10px; }
+        #fin .epilogue p { font-size: 16px; line-height: 1.5; margin: 0 0 14px; }
+        #fin .ep-option { display: flex; gap: 16px; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid rgba(255, 255, 255, .3); border-radius: 0; padding: 12px 8px; }
+        #fin .ep-option.vise { background: var(--jaune); color: black; }
+        #fin .ep-num { font-size: 34px; line-height: 1; min-width: 26px; font-weight: 700; }
+        #fin .ep-texte { display: grid; gap: 2px; font-size: 14px; }
+        #fin .ep-texte b { font-size: 18px; }
+        #fin .ep-confirmer { font-weight: 700; }
+        #fin .ep-aide { border-top: 1px solid rgba(255, 255, 255, .3); padding-top: 12px; }
+        #fin .ep-repere { border-left: 3px solid var(--jaune); padding-left: 12px; }
+        #fin .epilogue table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 15px; }
+        #fin .epilogue td { padding: 6px 8px; border-top: 1px solid rgba(255, 255, 255, .2); }
+        #fin .epilogue td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+        #fin .epilogue tr.vise { color: var(--jaune); font-weight: 700; }
+        #fin .consequences { font-size: 15px; line-height: 1.5; }

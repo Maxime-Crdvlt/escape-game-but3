@@ -7,6 +7,7 @@ require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/mqtt_lite.php';
 require_once __DIR__ . '/scenario.php';
 require_once __DIR__ . '/robot.php';
+require_once __DIR__ . '/epilogue.php';
 
 const DUREE_PARTIE = 1800;                 // 30 min : la jauge monte seule jusqu'à 100 %
 const DUREE_COURTE = 900;                  // formule Découverte (JPO) : 15 min
@@ -247,7 +248,7 @@ function game_reset(string $source = 'terminal'): void
     if (game_step() >= S_LOGIN) { if (state_get('fin') === null) state_set('fin', time()); game_archiver('abandon'); }
     $cles = ['step', 'penalty', 'start', 'fin', 'frozen', 'defaite_notee', 'rab', 'indices', 'seq', 'tel_essais', 'tel_bloque',
              'tel_deverrouille', 'ordre', 'etapes', 'erreurs', 'archive', 'baie_journal', 'coffre', 'usb_forcee',
-             'videos_vues', 'pause_debut', 'pause_total', 'message_gm', 'codes', 'mode', 'choix_mode', 'robot', 'robot_vu', 'indices_offerts'];
+             'videos_vues', 'pause_debut', 'pause_total', 'message_gm', 'codes', 'mode', 'choix_mode', 'robot', 'robot_vu', 'indices_offerts', 'choix_final', 'choix_vise'];
     for ($i = 0; $i <= S_SCRIPT; $i++) $cles[] = "hint_$i";
     state_del(...$cles);
     event_add('reset', "source : {$source}");
@@ -386,6 +387,8 @@ function game_button(string $name): string
     if (isset(ROBOT_BOUTONS[$name]) && robot_pilote()) return 'robot : ' . robot_deplacer(ROBOT_BOUTONS[$name]);   // fenêtre du robot ouverte
     event_add('bouton', "{$name} (phase : {$phase})");
 
+    $rang = array_search($name, ['serveur1', 'serveur2', 'serveur3', 'serveur4'], true);
+    if ($rang !== false && epilogue_ouvert()) return 'choix : ' . epilogue_appui(array_keys(choix_final())[$rang]);
     if ($name === 'arret' && $phase === 'alarme') {
         if ($step >= S_SCRIPT) { game_victory('bouton arrêt'); return 'victoire'; }
         game_penalty(PENALITE_ERREUR, 'arrêt refusé : la procédure d\'arrêt est corrompue');

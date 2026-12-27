@@ -108,7 +108,8 @@ function afficher(d) {
   $('avancee').textContent = 'Objectif ' + Math.min(10, d.step + 1) + ' sur 10';
 
   let titre = d.mission.titre, contexte = d.mission.contexte, piste = d.mission.piste ? 'Où chercher : ' + d.mission.piste : '';
-  if (d.phase === 'victoire') [titre, contexte, piste] = ['L.E.R.N.A. est arrêté', 'Bravo. Donnez votre avis sur l\'écran principal.', ''];
+  if (d.phase === 'victoire' && !d.epilogue?.ouvert) [titre, contexte, piste] = ['L.E.R.N.A. est arrêté', d.epilogue?.choix ? 'Votre décision : ' + d.epilogue.titre + '. Donnez votre avis sur l\'écran principal.' : 'Bravo. Donnez votre avis sur l\'écran principal.', ''];
+  else if (d.epilogue?.ouvert) [titre, contexte, piste] = ['Que faire de L.E.R.N.A. ?', 'Lisez les 4 choix sur l\'écran principal et discutez-en. Votez avec les boutons 1 à 4 de la baie.', ''];
   else if (d.phase === 'defaite') [titre, contexte, piste] = ['Les données sont parties', 'Donnez votre avis sur l\'écran principal.', ''];
   else if (d.phase === 'attente') [titre, contexte] = ['En attente des joueurs', 'La partie commence quand le poste de Kovac est déverrouillé.'];
   $('titre').textContent = titre;

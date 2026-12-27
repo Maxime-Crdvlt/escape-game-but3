@@ -527,11 +527,13 @@ function ecranDeFin(d) {
   f.className = victoire ? '' : 'defaite';
   f.style.display = 'flex';
   const st = d.stats || { temps: 0, indices: 0, erreurs: 0, penalites: 0, jauge: d.leak, grade: '' };
-  const cle = JSON.stringify([d.phase, st]);
+  const vote = epilogueAFaire(d);
+  const cle = JSON.stringify([d.phase, st, vote ? [d.epilogue.choix, d.epilogue.vise] : null]);
   if (f.dataset.cle === cle) return;
   f.dataset.cle = cle;
   f.innerHTML = '';
   const boite = el('div', 'boite');
+  if (vote) { dessinerEpilogue(boite, d.epilogue); f.appendChild(boite); return; }
   boite.append(el('h1', '', victoire ? 'L.E.R.N.A NEUTRALISÉ' : 'FUITE TOTALE'));
   boite.append(el('div', 'grade', victoire ? st.grade : 'Les données ont fuité… mais vous avez appris beaucoup !'));
   const stats = el('div', 'stats');
@@ -545,6 +547,8 @@ function ecranDeFin(d) {
       (st.meilleur_temps ? ' (record : ' + formatTemps(st.meilleur_temps) + ')' : '');
     boite.appendChild(r);
   }
+  if (d.epilogue?.choix) boite.append(el('div', 'rang', 'Votre décision : ' + d.epilogue.titre));
+  if (!victoire) boite.append(el('p', 'consequences', 'Dans les jours qui suivent : de faux messages très crédibles, des comptes ouverts avec les mots de passe réutilisés, des crédits demandés au nom des victimes. Une donnée publiée ne se reprend pas.'));
   const comp = el('div', 'comp'); comp.append(document.createTextNode('Compétences du BUT mobilisées : '));
   for (const c of COMPETENCES) comp.appendChild(el('i', '', c));
   boite.append(comp);

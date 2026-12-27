@@ -74,8 +74,9 @@
       <div class="actions" style="margin-top:8px">
         <label>Formule <select id="opt-mode"><option value="choix">les joueurs choisissent</option><option value="court">Découverte, 15 min</option><option value="normal">Normal, 30 min</option><option value="expert">Expert, 25 min</option></select></label>
         <label>Réponses <select id="opt-codes"><option value="variables">changent à chaque partie</option><option value="fixes">toujours les mêmes</option></select></label>
+        <label>Effets <select id="opt-calme"><option value="0">normaux</option><option value="1">sans clignotement</option></select></label>
       </div>
-      <div class="petit" style="margin-top:6px">Découverte résout tout seul le relais et les deux questions SQL, et remplit 6 trous du script. Expert retire l'aide « Où chercher ». <a href="plan.php" target="_blank" style="color:#7ab8ff">Imprimer le plan des gaines</a> (mission bonus du robot).</div>
+      <div class="petit" style="margin-top:6px">Découverte résout tout seul le relais et les deux questions SQL, et remplit 6 trous du script. Expert retire l'aide « Où chercher ». <a href="plan.php" target="_blank" style="color:#7ab8ff">Imprimer le plan des gaines</a> (mission bonus du robot) et la <a href="fiche.html" target="_blank" style="color:#7ab8ff">fiche Game Master</a>.</div>
     </div>
     <div class="card">
       <div class="label">Réponses de cette partie</div>
@@ -136,6 +137,13 @@
   </div>
 
   <div class="card">
+    <div class="label" style="margin-bottom:6px">Où les équipes bloquent</div>
+    <div id="analyse-resume" class="petit" style="margin-bottom:8px"></div>
+    <div style="overflow-x:auto"><table><thead><tr><td>Objectif</td><td>Prévu</td><td>Temps médian</td><td>Indices par partie</td><td>Arrêts ici</td><td>À faire</td></tr></thead><tbody id="analyse"></tbody></table></div>
+    <div id="choix-equipes" class="petit" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
     <div class="label" style="margin-bottom:6px">Avis des joueurs</div>
     <div id="avis-resume" class="petit">-</div>
     <ul id="avis-textes" style="margin:8px 0 0; padding-left:18px; font-size:14px"></ul>
@@ -162,8 +170,8 @@ function verrouiller(d) {
   $('phase').textContent = NOMS[d.phase] || d.phase;
   $('phase').className = 'big phase-' + d.phase;
   for (const id of ['restant', 'leak', 'ordre', 'adresses']) $(id).textContent = '-';
-  for (const id of ['rab', 'indices', 'resume', 'avis-resume']) $(id).textContent = '';
-  for (const id of ['objectifs', 'journal', 'histo-lignes', 'avis-textes', 'reponses']) $(id).innerHTML = '';
+  for (const id of ['rab', 'indices', 'resume', 'avis-resume', 'choix-equipes', 'analyse-resume']) $(id).textContent = '';
+  for (const id of ['objectifs', 'journal', 'histo-lignes', 'avis-textes', 'reponses', 'analyse']) $(id).innerHTML = '';
   $('fill').style.width = '0';
   for (const id of ['d-carte', 'd-pont', 'd-tel']) $(id).className = 'dot';
   $('adresses').dataset.ip = '';
@@ -182,7 +190,7 @@ function render(d) {
   $('d-carte').className = 'dot' + (d.carte === 'en-ligne' ? ' on' : '');
   $('d-pont').className = 'dot' + (d.pont ? ' on' : '');
   $('d-tel').className = 'dot' + (d.tel ? ' on' : '');
-  for (const [id, valeur] of [['opt-mode', d.options.mode], ['opt-codes', d.options.codes]]) if (document.activeElement !== $(id)) $(id).value = valeur;
+  for (const [id, valeur] of [['opt-mode', d.options.mode], ['opt-codes', d.options.codes], ['opt-calme', d.options.calme ? '1' : '0']]) if (document.activeElement !== $(id)) $(id).value = valeur;
   $('reponses').innerHTML = '';
   for (const [nom, valeur] of Object.entries(d.reponses)) {
     const tr = document.createElement('tr');
@@ -274,6 +282,20 @@ async function chargerHistorique() {
     (a.bloque ? ' · épreuve la plus bloquante : ' + a.bloque.objectif + ' (' + a.bloque.nb + ')' : '') : 'Aucun avis pour l\'instant.';
   $('avis-textes').innerHTML = '';
   for (const c of a.commentaires) { const li = document.createElement('li'); li.textContent = c; $('avis-textes').appendChild(li); }
+  /* Où les équipes bloquent : à partir de 3 mesures, un objectif 50 % plus long que prévu est à revoir. */
+  $('analyse-resume').textContent = h.analyse.parties + ' partie(s), sans la formule Découverte. Le mot de passe n\'est pas mesuré : le chrono démarre avec lui.';
+  $('analyse').innerHTML = '';
+  for (const l of h.analyse.lignes) {
+    const tr = document.createElement('tr');
+    const verdict = l === h.analyse.lignes[0] ? 'non mesuré' : l.mesures < 3 ? 'pas assez de parties' : l.mediane > l.prevu * 1.5 ? 'trop long : à revoir' : l.mediane < l.prevu * 0.4 ? 'très court' : 'rien';
+    for (const texte of [l.nom, mmss(l.prevu), l.mediane === null ? '-' : mmss(l.mediane) + ' (' + l.mesures + ')', l.indices, l.arrets, verdict]) {
+      const td = document.createElement('td'); td.textContent = texte; td.style.cssText = 'width:auto; font-weight:400'; tr.appendChild(td);
+    }
+    if (verdict.startsWith('trop')) tr.lastChild.style.color = 'var(--warn)';
+    $('analyse').appendChild(tr);
+  }
+  const votes = h.choix.reduce((n, c) => n + c.nb, 0);
+  $('choix-equipes').textContent = votes ? 'Décision des équipes (' + votes + ') : ' + h.choix.map(c => c.titre + ' ' + Math.round(100 * c.nb / votes) + ' %').join(' · ') : 'Aucune équipe n\'a encore voté à la fin.';
   const s = h.resume;
   $('resume').textContent = s.parties + ' partie' + (s.parties > 1 ? 's' : '') + ' : ' + s.victoires + ' victoire(s), ' + s.defaites + ' défaite(s), ' + s.abandons + ' abandon(s)' +
     (s.meilleur !== null ? ' · record ' + mmss(s.meilleur) + ', temps moyen des victoires ' + mmss(s.moyenne) : '') +
@@ -316,6 +338,7 @@ for (const [id, cle] of [['opt-mode', 'mode'], ['opt-codes', 'codes']]) $(id).ad
   $(id).blur();
   await envoyer({ action: 'options', [cle]: valeur });
 });
+$('opt-calme').addEventListener('change', () => { const calme = $('opt-calme').value === '1'; $('opt-calme').blur(); envoyer({ action: 'options', calme }); });
 $('envoyer-message').addEventListener('click', () => envoyerMessage($('message').value));
 $('message').addEventListener('keydown', e => { if (e.key === 'Enter') envoyerMessage($('message').value); });
 for (const texte of ['Partagez vos découvertes entre vous.', 'Regardez bien autour du poste de travail.', 'La documentation peut vous aider.', 'Il vous reste 10 minutes.', 'Vous pouvez demander un indice.']) {

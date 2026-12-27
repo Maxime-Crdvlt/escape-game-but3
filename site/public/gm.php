@@ -1,6 +1,6 @@
 <?php
 /* API de la page Game Master (gm.html).
-   GET  : état de la partie, de la carte et du pont, plus le journal. Lecture seule, sans code.
+   GET  : état de la partie, de la carte et du pont, plus le journal. Code dans l'en-tête X-GM-Pin ; sans lui, seule la phase est donnée.
    POST : {"action": ..., "pin": "..."}. Le code se change avec LERNA_GM_PIN.
      reset | victoire | rab (+5 min) | etape (+ "n") | bouton (+ "nom" : simule un bouton de la carte) | alarme
      purger_apres (+ "id") | effacer_historique
@@ -49,7 +49,7 @@ function gm_state(): array
         'port'     => (int) ($_SERVER['SERVER_PORT'] ?? 8000),
         'events'   => events_last(30),
         'mode'     => game_mode(),
-        'options'  => ['mode' => state_get('option_mode', 'choix'), 'codes' => state_get('option_codes', 'variables')],
+        'options'  => ['mode' => state_get('option_mode', 'choix'), 'codes' => state_get('option_codes', 'variables'), 'calme' => state_get('option_calme') === '1'],
         'reponses' => [
             'Mot de passe' => MOT_DE_PASSE, 'PIN du téléphone' => codes()['pin'], 'IP du pirate' => codes()['ip'],
             'Port du relais' => codes()['port'], 'ID de l\'employé piégé' => codes()['suspect'], 'ID superviseur et coffre' => codes()['superviseur'],
@@ -73,7 +73,8 @@ try {
 
     /* Historique des parties : ?historique=1 (JSON) ou ?export=csv (fichier pour un tableur) */
     if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['historique'])) {
-        echo json_encode(['parties' => game_historique(40), 'resume' => game_resume_historique(), 'objectifs' => objectifs(), 'avis' => game_avis_resume()], JSON_UNESCAPED_UNICODE);
+        echo json_encode(['parties' => game_historique(40), 'resume' => game_resume_historique(), 'objectifs' => objectifs(), 'avis' => game_avis_resume(), 'analyse' => game_analyse(),
+            'choix' => array_map(fn($id, $n) => ['titre' => choix_final()[$id]['titre'], 'nb' => $n], array_keys(epilogue_repartition()), epilogue_repartition())], JSON_UNESCAPED_UNICODE);
         exit;
     }
     if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['export'] ?? '') === 'avis') {
@@ -85,9 +86,9 @@ try {
     if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['export'] ?? '') === 'csv') {
         header('Content-Type: text/csv; charset=utf-8');
         header('Content-Disposition: attachment; filename="historique_lerna.csv"');
-        echo "\xEF\xBB\xBF" . "id;date;issue;duree_s;jauge_finale;indices;erreurs;penalites;rab_s;objectif_atteint;mode;equipe\n";
+        echo "\xEF\xBB\xBF" . "id;date;issue;duree_s;jauge_finale;indices;erreurs;penalites;rab_s;objectif_atteint;mode;choix;equipe\n";
         foreach (array_reverse(game_historique(1000)) as $p) {
-            echo implode(';', [$p['id'], date('Y-m-d H:i:s', $p['debut']), $p['issue'], $p['duree'], $p['jauge'], $p['indices'], $p['erreurs'], $p['penalites'], $p['rab'], $p['objectif'], $p['mode'],
+            echo implode(';', [$p['id'], date('Y-m-d H:i:s', $p['debut']), $p['issue'], $p['duree'], $p['jauge'], $p['indices'], $p['erreurs'], $p['penalites'], $p['rab'], $p['objectif'], $p['mode'], $p['choix'],
                 preg_replace('/^([=+\-@])/', "'$1", str_replace([';', '"'], [',', "'"], $p['equipe']))]) . "\n";   // pas de formule dans le tableur
         }
         exit;
@@ -134,6 +135,8 @@ try {
                 game_button($nom);
                 break;
             case 'options':     // réglages gardés d'une partie à l'autre ; pas pendant une partie, les réponses changeraient en route
+                if (isset($in['calme'])) state_set('option_calme', $in['calme'] ? '1' : '0');   // celui-ci se change à tout moment
+                if (!isset($in['mode']) && !isset($in['codes'])) break;
                 if (in_array(game_phase(), ['jeu', 'alarme'], true)) { http_response_code(409); echo json_encode(['error' => 'Une partie est en cours : terminez-la ou remettez à zéro avant de changer les réglages.'], JSON_UNESCAPED_UNICODE); exit; }
                 if (in_array($in['mode'] ?? '', ['choix', 'court', 'normal', 'expert'], true)) state_set('option_mode', $in['mode']);
                 if (in_array($in['codes'] ?? '', ['variables', 'fixes'], true)) state_set('option_codes', $in['codes']);

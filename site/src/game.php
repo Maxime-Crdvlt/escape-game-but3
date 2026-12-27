@@ -442,6 +442,37 @@ function game_resume_historique(): array
     return $r;
 }
 
+/** Le temps prévu pour chaque objectif, en minutes (tableau du GDD). */
+const DUREES_PREVUES = [2, 3, 3, 4, 4, 4, 3, 2, 4, 1];
+
+/** Où les équipes bloquent : temps médian, indices et arrêts pour chaque objectif, d'après l'historique.
+    Sans la formule Découverte, qui saute des objectifs. Le premier n'est pas mesuré : le chrono démarre avec le mot de passe. */
+function game_analyse(): array
+{
+    $temps = array_fill(0, count(DUREES_PREVUES), []);
+    $indices = $arrets = array_fill(0, count(DUREES_PREVUES), 0);
+    $parties = 0;
+    foreach (game_historique(1000) as $p) {
+        if ($p['mode'] === 'court') continue;
+        $parties++;
+        for ($i = 1; $i < count(DUREES_PREVUES); $i++) {
+            $d = ($p['etapes'][$i + 1] ?? 0) - ($p['etapes'][$i] ?? 0);
+            if ($d > 0 && isset($p['etapes'][$i])) $temps[$i][] = $d;   // 0 : objectif sauté par le Game Master
+        }
+        foreach ($p['indices_detail'] as $i => $n) $indices[$i] += $n;
+        if ($p['issue'] !== 'victoire' && isset($arrets[$p['objectif']])) $arrets[$p['objectif']]++;
+    }
+    $lignes = [];
+    foreach (DUREES_PREVUES as $i => $prevu) {
+        sort($temps[$i]);
+        $n = count($temps[$i]);
+        $mediane = $n ? (int) round(($temps[$i][intdiv($n - 1, 2)] + $temps[$i][intdiv($n, 2)]) / 2) : null;
+        $lignes[] = ['nom' => objectifs()[$i], 'prevu' => $prevu * 60, 'mediane' => $mediane, 'mesures' => $n,
+                     'indices' => $parties ? round($indices[$i] / $parties, 1) : 0, 'arrets' => $arrets[$i]];
+    }
+    return ['parties' => $parties, 'lignes' => $lignes];
+}
+
 /** Classement d'une victoire : sa place parmi toutes les victoires, par temps croissant. */
 function game_classement(int $duree): array
 {

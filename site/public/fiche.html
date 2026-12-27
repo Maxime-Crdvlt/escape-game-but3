@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fiche Game Master - L.E.R.N.A.</title>
+<link rel="icon" href="img/logo-zerojour.svg">
+<style>
+  /* Une feuille A4 recto verso, à garder à côté du poste du Game Master. Aucune réponse du jeu n'y figure. */
+  body { font-family: Bahnschrift, Arial, sans-serif; color: #111; background: #fff; max-width: 190mm; margin: 12mm auto; font-size: 13px; line-height: 1.4; }
+  h1 { font-size: 24px; margin: 0; }
+  h2 { font-size: 16px; margin: 18px 0 6px; border-bottom: 2px solid #111; padding-bottom: 2px; }
+  header img { float: right; width: 64px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { padding: 2px 0 2px 24px; position: relative; }
+  li::before { content: ''; position: absolute; left: 2px; top: 5px; width: 11px; height: 11px; border: 1.5px solid #111; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { border: 1px solid #999; padding: 5px 7px; text-align: left; vertical-align: top; }
+  th { background: #eee; }
+  h2, tr { break-inside: avoid; } h2 { break-after: avoid; }
+  @page { size: A4; margin: 10mm; }
+  @media print { body { margin: 0; } }
+</style>
+</head>
+<body>
+<header><img src="img/logo-zerojour.svg" alt=""><h1>Fiche Game Master</h1>Programme L.E.R.N.A., équipe AIR</header>
+
+<h2>Le matin</h2>
+<ul>
+  <li>PC sur secteur, mise en veille désactivée, bon réseau Wi-Fi</li>
+  <li>Lancer <code>site\bin\start.ps1 -Broker</code> et noter les adresses affichées</li>
+  <li>Page Game Master ouverte sur un autre appareil, code changé (variable <code>LERNA_GM_PIN</code>)</li>
+  <li>Carte branchée : les points « Carte Arduino » et « Pont MQTT » sont verts</li>
+  <li>Appuyer sur chaque bouton de la baie et le voir passer dans le journal</li>
+  <li>Téléphone de Kovac ouvert sur sa page, luminosité au maximum, veille désactivée</li>
+  <li>Écran d'équipe allumé, plan des gaines imprimé et posé dans la salle</li>
+  <li>Faire une partie complète avant le premier groupe</li>
+</ul>
+
+<h2>Avant chaque groupe</h2>
+<ul>
+  <li>Partie précédente terminée, puis « Nouvelle partie »</li>
+  <li>Clé USB retirée du PC et remise dans le coffre, coffre fermé</li>
+  <li>Cadre photo, téléphone, plan et feuilles remis à leur place</li>
+  <li>Formule choisie si la file est longue (Découverte, 15 minutes)</li>
+  <li>Réponses de la partie affichées sur votre page</li>
+</ul>
+
+<h2>L'accueil, une minute</h2>
+<ul>
+  <li>Demander si quelqu'un est sensible aux lumières qui clignotent. Si oui, régler les effets sur « sans clignotement » et masquer la LED rouge de la baie</li>
+  <li>Annoncer qu'une sirène sonne vers la fin et que la porte reste ouverte</li>
+  <li>Dire que rien n'est à forcer ni à démonter, et que le vrai téléphone de chacun ne sert pas</li>
+  <li>Expliquer les indices : 5 % de fuite chacun, une erreur coûte 3 %</li>
+  <li>Donner un rôle à chacun avec l'écran d'équipe</li>
+  <li>Lancer le briefing</li>
+</ul>
+
+<h2>Pendant la partie</h2>
+<table>
+  <tr><th>Ce que vous voyez</th><th>Ce que vous faites</th></tr>
+  <tr><td>Rien n'avance depuis 3 minutes</td><td>Envoyer un message court qui relance, sans donner la réponse</td></tr>
+  <tr><td>Un seul joueur tape, les autres regardent</td><td>Rappeler les rôles, proposer le robot aux boutons</td></tr>
+  <tr><td>Jauge au-dessus de 80 % avant le coffre</td><td>Ajouter 5 minutes (15 au maximum)</td></tr>
+  <tr><td>L'équipe est en avance</td><td>Parler de la mission bonus du robot</td></tr>
+  <tr><td>Quelqu'un ne se sent pas bien</td><td>Arrêter la partie, ouvrir, couper le son</td></tr>
+</table>
+
+<h2>En cas de panne</h2>
+<table>
+  <tr><th>Panne</th><th>Solution</th></tr>
+  <tr><td>Un bouton ne répond pas</td><td>« Simuler un bouton de la baie » sur votre page</td></tr>
+  <tr><td>Le coffre ne s'ouvre pas</td><td>« Actionner Coffre », sinon l'ouvrir à la main</td></tr>
+  <tr><td>La clé USB n'est pas reconnue</td><td>« Simuler Clé USB »</td></tr>
+  <tr><td>Carte hors ligne</td><td>Débrancher et rebrancher son câble, attendre 20 secondes. La partie continue pendant ce temps</td></tr>
+  <tr><td>Téléphone en panne</td><td>Ouvrir sa page sur un autre appareil du même Wi-Fi</td></tr>
+  <tr><td>Page figée</td><td>Recharger avec F5 : la partie reprend où elle en était</td></tr>
+  <tr><td>Le PC a redémarré</td><td>Relancer <code>start.ps1</code> : la partie est gardée, mais le temps a continué</td></tr>
+</table>
+
+<h2>Après la partie, trois minutes</h2>
+<ul>
+  <li>Laisser l'équipe voter pour l'avenir de L.E.R.N.A. et demander pourquoi ce choix. C'est le moment le plus intéressant</li>
+  <li>Ouvrir « Ce que vous avez appris » et relier une épreuve à une matière du BUT</li>
+  <li>Faire remplir l'avis, chacun son tour</li>
+  <li>Noter le nom d'équipe pour le palmarès</li>
+</ul>
+
+<h2>Le soir</h2>
+<ul>
+  <li>Exporter l'historique et les avis en CSV</li>
+  <li>Regarder « Où les équipes bloquent » et noter ce qu'il faut changer</li>
+  <li>Tout éteindre et débrancher</li>
+</ul>
+</body>
+</html>

@@ -22,7 +22,7 @@
 ## 2. LE GAMEPLAY (Les Règles du Jeu)
 
 ### 2.1 La Boucle de Gameplay (Core Loop)
-Les joueurs se trouvent dans une salle avec le poste de travail d'Adrien Kovac, son téléphone et une baie de serveurs. Ils sont introduits dans le jeu par une vidéo de briefing. La partie compte 10 objectifs qui se suivent. Pour chacun, un panneau Mission indique le contexte et l'endroit où chercher, sans donner la réponse. Les joueurs cherchent des indices, agissent sur le poste ou sur la baie, puis regardent une courte vidéo de prévention après les étapes importantes. La partie se termine par une vidéo de fin
+Les joueurs se trouvent dans une salle avec le poste de travail d'Adrien Kovac, son téléphone et une baie de serveurs. Ils sont introduits dans le jeu par une vidéo de briefing. La partie compte 10 objectifs qui se suivent. Pour chacun, un panneau Mission indique le contexte et l'endroit où chercher, sans donner la réponse. Les joueurs cherchent des indices, agissent sur le poste ou sur la baie, puis regardent une courte vidéo de prévention après les étapes importantes. La partie se termine par une vidéo de fin, puis l'équipe vote avec les boutons de la baie pour décider ce que devient L.E.R.N.A.
 
 ### 2.2 Mécaniques de Jeu
 *   **Actions directes :** taper des commandes dans le terminal, lire les mails et les documents, regarder les photos, déverrouiller le téléphone et recopier le code de double authentification, fermer un port sur la carte réseau, appuyer sur les boutons de la baie dans le bon ordre, écrire des requêtes SQL, ouvrir le coffre avec un code, brancher la clé USB, compléter un programme à trous et appuyer sur le bouton d'arrêt
@@ -34,6 +34,7 @@ Les joueurs se trouvent dans une salle avec le poste de travail d'Adrien Kovac, 
     *   Des retours lumineux et sonores sur la baie (LED, buzzer à volume réglable, barre de LED, écran LCD)
     *   Un mode secours : la page du game master permet de sauter à un objectif et de simuler les boutons, le coffre et la clé USB si le matériel tombe en panne
     *   Un historique des parties (temps, indices, erreurs) avec un classement à la fin
+    *   Une ambiance sonore qui accélère avec la jauge, avec un volume réglable
 
 ### 2.3 Structure & Progression
 *   **Le Flow :** Les 4 ou 5 joueurs jouent en équipe. La progression est linéaire et suit l'histoire. Les durées sont des estimations à vérifier avec des tests de jeu
@@ -66,7 +67,7 @@ Le Commandant Riad explique la situation aux joueurs dans une vidéo : ils doive
 L'enjeu central du jeu est l'hygiène numérique, la protection de la vie privée et l'éthique de la donnée. Cet enjeu est intégré à l'expérience à travers cinq axes :
 - L'impact de la divulgation des données privées : L'Escape Game met en lumière les conséquences d'une fuite massive. Le but est de faire comprendre aux joueurs (particulièrement aux lycéens) ce qui se passe lorsque des informations intimes tombent dans le domaine public : usurpation d'identité, fraudes, chantage
 - La cybersécurité préventive (le facteur humain) : Le jeu détourne le cliché du "super hacker" pour montrer que la majorité des failles sont humaines (mot de passe trop simple, faux mails, ports oubliés)
-- L'éthique de la surveillance de masse : Le jeu questionne la légitimité d'un programme comme LERNA. La centralisation extrême de données, même pensée pour la sécurité nationale, devient dangereuse lorsqu'elle est compromise. Collecter de la donnée impose de la protéger
+- L'éthique de la surveillance de masse : Le jeu questionne la légitimité d'un programme comme LERNA. La centralisation extrême de données, même pensée pour la sécurité nationale, devient dangereuse lorsqu'elle est compromise. Collecter de la donnée impose de la protéger. À la fin, l'équipe choisit elle-même entre relancer le programme, effacer les données, demander un contrôle indépendant ou tout révéler à la presse. Il n'y a pas de bonne réponse : chaque choix montre ses conséquences et ce que dit la loi
 - Sensibilisation concrète : Une courte vidéo de prévention suit les étapes importantes et donne des réflexes applicables au quotidien (mot de passe, double authentification, faux mails, sauvegardes, que faire après une attaque)
 - Sobriété : matériel prêté et réutilisé, aucun serveur en ligne, pages légères et échanges réduits entre le navigateur et le serveur
 
@@ -94,6 +95,7 @@ L'architecture repose sur un réseau local (LAN) pour garantir la stabilité le 
 | lerna/etat et lerna/jauge | du serveur vers la carte | Phase du jeu et jauge de fuite |
 | lerna/msg | du serveur vers la carte | Texte de l'écran LCD |
 | lerna/coffre | du serveur vers la carte | Ouvre ou ferme le coffre |
+| lerna/robot | du serveur vers la carte | Signal du robot pour la mission bonus |
 | lerna/bouton | de la carte vers le serveur | Bouton appuyé |
 | lerna/carte/etat | de la carte vers le serveur | Carte en ligne ou hors ligne |
 
@@ -101,14 +103,15 @@ L'architecture repose sur un réseau local (LAN) pour garantir la stabilité le 
 - **Interface :**
     - Le poste de travail : un bureau d'ordinateur avec terminal, messagerie, documents, photos, navigateur, calculatrice, carte réseau, baie de serveurs, coffre et éditeur de code
     - La jauge de fuite : affichée sur le poste et sur la baie, elle change de couleur selon l'urgence
-    - Le dashboard Game Master : une page web pour l'équipe AIR avec la progression, le journal, l'historique, le temps en plus et les actions de secours
+    - Le dashboard Game Master : une page web pour l'équipe AIR avec la progression, le journal, l'historique, le temps en plus, les actions de secours et un tableau des épreuves qui bloquent les équipes
     - Le téléphone (A2F) : une page web en plein écran, verrouillée par un code PIN, qui affiche des SMS et le code de connexion
     - L'écran d'équipe : un deuxième écran avec le chrono, la mission et un rôle pour chacun des 5 joueurs
-    - L'écran de fin : un rappel de ce que chaque épreuve apprend et un questionnaire anonyme
+    - L'écran de fin : le vote de l'équipe, un rappel de ce que chaque épreuve apprend et un questionnaire anonyme
+    - Accessibilité : un réglage sans clignotement et une jauge écrite en pourcentage
 - **Interaction Physique :**
     - Le clavier : outil d'enquête principal
     - L'écran tactile du téléphone : taper le code PIN et lire le code de connexion
-    - La baie de serveurs : boutons de redémarrage et gros bouton d'arrêt d'urgence
+    - La baie de serveurs : boutons de redémarrage, qui servent aussi au robot et au vote final, et gros bouton d'arrêt d'urgence
     - Le coffre et la clé USB : le coffre s'ouvre tout seul quand le code est bon
     - Les objets du bureau : le cadre photo et les documents à fouiller
 
@@ -130,7 +133,10 @@ L'architecture repose sur un réseau local (LAN) pour garantir la stabilité le 
     - Débrief et avis des joueurs en fin de partie (fait)
     - Trois formules au choix : Découverte 15 min, Normal 30 min (conseillé), Expert 25 min sans aide à la recherche (fait)
     - Palmarès des équipes (fait)
-    - Mission bonus : un robot dans les gaines, dirigé avec les 4 boutons de la baie, qui fait gagner des indices (fait, à essayer avec la carte)
+    - Mission bonus : un robot dans les gaines, dirigé avec les 4 boutons de la baie. Il retrouve 3 objets avec un message à décoder (binaire, hexadécimal, chiffre de César) qui fait gagner un indice (fait, à essayer avec la carte)
+    - Vote final sur l'avenir de L.E.R.N.A. (fait, à essayer avec la carte)
+    - Tableau des épreuves qui bloquent, d'après l'historique des parties (fait)
+    - Fiche du game master à imprimer (faite)
     - Retours lumineux et sonores sur la baie (fait, à revalider sur le matériel)
     - Vidéo introductive et vidéos de prévention (intégrées au jeu, à tourner)
     - Tests automatiques et intégration continue (tests faits, intégration continue à valider)
@@ -155,7 +161,8 @@ L'architecture repose sur un réseau local (LAN) pour garantir la stabilité le 
 | Casse ou défaillance du matériel physique (IoT) | H | Actions de secours sur la page du game master pour simuler les boutons, le coffre et la clé USB |
 | Blocage sur la syntaxe du terminal ou sur une épreuve | H | Panneau Mission, documentation dans le jeu et indices progressifs |
 | Panne de réseau ou de Wi-Fi | H | Tout tourne en local, sans Internet. Tester le partage de connexion dans la salle avant la JPO |
-| Gestion du temps de jeu défaillante | M | Tests de jeu avec de vrais joueurs, temps en plus donné par le game master et saut d'objectif |
+| Gestion du temps de jeu défaillante | M | Tests de jeu avec de vrais joueurs, tableau des épreuves qui bloquent, temps en plus donné par le game master et saut d'objectif |
 | Seul un joueur agit sur le clavier | M | Répartir des rôles : poste, téléphone, baie et prise de notes |
 | Clé USB restée branchée d'une partie à l'autre | M | Le jeu l'ignore tant que le coffre n'est pas ouvert, et le game master la retire entre deux groupes |
+| Joueur sensible aux lumières qui clignotent | M | Question posée à l'accueil et réglage sans clignotement sur la page du game master |
 | Vol, perte ou usure des objets "fouille" | L | Kit de rechange : documents en double, seconde clé USB, téléphone branché sur secteur |

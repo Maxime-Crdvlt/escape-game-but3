@@ -24,8 +24,11 @@ const memo = {
 };
 
 async function api(body) {
-  const r = await fetch('api.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  return r.json();
+  const envoi = JSON.stringify(body);
+  const r = await fetch('api.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: envoi });
+  const texte = await r.text();
+  memo.ecrire('lerna_octets', memo.lire('lerna_octets', 0) + envoi.length + new TextEncoder().encode(texte).length);   // bilan de l'écran de fin
+  return JSON.parse(texte);
 }
 const commande = command => api({ command });
 const action = (a, extra = {}) => api({ action: a, ...extra });
@@ -57,6 +60,8 @@ function appliquerEtat(d) {
   majIcones();
   if (typeof majAffichageCoffre === 'function') majAffichageCoffre();
   $('alarme').style.display = d.phase === 'alarme' && !d.pause ? 'block' : 'none';
+  document.body.classList.toggle('calme', !!d.calme);   // réglage « sans clignotement »
+  sonEtat(avant, d);
   majFormules(d);
   majIntro(d.intro);
   majVideo(d.video);
@@ -313,6 +318,7 @@ function construireBureau() {
   construireRobot(geo(.08, .04, .59, .76));   // laisse la place au panneau de mission
   construireMission();
   $('btn-indice').onclick = demanderIndice;
+  sonInit();
   horloge(); setInterval(horloge, 10000);
   chargerMails(false); chargerDocuments(false);
   majMission(false);
@@ -553,6 +559,8 @@ function ecranDeFin(d) {
   for (const c of COMPETENCES) comp.appendChild(el('i', '', c));
   boite.append(comp);
   ajouterDebrief(boite, d);
+  const ko = Math.round(memo.lire('lerna_octets', 0) / 1024);
+  boite.append(el('div', 'octets', 'Ce poste a échangé ' + ko + ' Ko avec le serveur pendant la partie, hors vidéos et sans Internet. Une minute de vidéo HD en ligne : environ 50 000 Ko.'));
   boite.append(el('div', 'rejouer', 'Appuyez sur le bouton DÉMARRAGE de la baie pour une nouvelle partie.'));
   f.appendChild(boite);
 }
@@ -565,6 +573,6 @@ async function sync() {
 }
 (async function demarrer() {
   await sync();
-  if (S.step < 2) memo.ecrire('lerna_lus', []);   // nouvelle partie : tous les messages redeviennent non lus
+  if (S.step < 2) { memo.ecrire('lerna_lus', []); memo.ecrire('lerna_octets', 0); }   // nouvelle partie : messages non lus, compteur à zéro
   setInterval(sync, 1500);
 })();

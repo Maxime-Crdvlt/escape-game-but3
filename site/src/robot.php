@@ -1,7 +1,7 @@
 <?php
 /* Mission bonus : un petit robot d'inspection dans les gaines techniques.
    Les 4 boutons serveurs de la baie (ou les flèches du clavier) le dirigent, seulement quand sa fenêtre est ouverte.
-   Chaque objet retrouvé offre un indice gratuit.
+   Chaque objet retrouvé porte un message codé (binaire, hexadécimal, chiffre de César) : le décoder offre un indice gratuit.
    Le plan reste ici : la page ne reçoit que les cases éclairées. L'équipe a le plan papier (public/plan.php). */
 
 /** '#' mur, '.' gaine, 'S' départ. Après une modification, réimprimer le plan. */
@@ -19,6 +19,8 @@ const ROBOT_PLAN = [
     '#################',
 ];
 const ROBOT_OBJETS = ['un badge cloné', 'une clé 4G cachée', 'le carnet du pirate'];
+const ROBOT_MOTS_HEXA = ['RELAIS', 'SIGNAL', 'ANTENNE', 'MODEM', 'CANAL'];
+const ROBOT_MOTS_CESAR = ['VERITE', 'CITOYEN', 'SILENCE', 'PREUVE', 'SECRET'];
 const ROBOT_BOUTONS = ['serveur1' => 'haut', 'serveur2' => 'bas', 'serveur3' => 'gauche', 'serveur4' => 'droite'];
 const ROBOT_SENS = ['haut' => [0, -1], 'bas' => [0, 1], 'gauche' => [-1, 0], 'droite' => [1, 0]];
 const ROBOT_LUMIERE = 2;    // le robot éclaire à 2 cases autour de lui
@@ -62,15 +64,53 @@ function robot_cachettes(): array
     return $liste;
 }
 
+/** Les messages codés de la partie, dans l'ordre où les objets sont trouvés. */
+function robot_codes(): array
+{
+    if (getenv('LERNA_CODES') === 'fixes') return [42, 'RELAIS', 'VERITE', 3];
+    return [random_int(33, 250), ROBOT_MOTS_HEXA[array_rand(ROBOT_MOTS_HEXA)], ROBOT_MOTS_CESAR[array_rand(ROBOT_MOTS_CESAR)], random_int(2, 6)];
+}
+
+/** Ce qui est écrit sur l'objet n° $n, l'aide pour le décoder, la réponse, et ce qu'on y apprend. */
+function robot_message(array $codes, int $n): array
+{
+    [$badge, $hexa, $cesar, $decalage] = $codes;
+    return match ($n) {
+        0 => ['consigne' => 'La puce contient un numéro en binaire. Lequel ?', 'code' => str_pad(decbin($badge), 8, '0', STR_PAD_LEFT), 'reponse' => (string) $badge,
+              'aide' => 'De gauche à droite, chaque 1 vaut 128, 64, 32, 16, 8, 4, 2, 1. Additionnez.',
+              'recit' => 'Le badge a été copié avec un petit lecteur, dans une poche, en quelques secondes. Il ouvrait la salle serveurs.'],
+        1 => ['consigne' => 'Son nom est écrit en hexadécimal. Quel mot ?', 'code' => implode(' ', array_map(fn($c) => strtoupper(dechex(ord($c))), str_split($hexa))), 'reponse' => $hexa,
+              'aide' => '41 = A, 42 = B, 43 = C... 49 = I, puis 4A = J, 4B = K... 4F = O, 50 = P, 51 = Q... 5A = Z.',
+              'recit' => 'La clé envoyait une copie des données par le réseau mobile : aucun journal de la DGSI ne pouvait la voir.'],
+        default => ['consigne' => "Un mot est chiffré : chaque lettre a avancé de $decalage dans l'alphabet. Quel mot ?",
+              'code' => implode('', array_map(fn($c) => chr(65 + (ord($c) - 65 + $decalage) % 26), str_split($cesar))), 'reponse' => $cesar,
+              'aide' => "Reculez chaque lettre de $decalage. Jules César chiffrait déjà ses lettres comme ça : 25 essais suffisent pour le casser.",
+              'recit' => '« J\'ai travaillé deux ans sur L.E.R.N.A. J\'ai dit qu\'il gardait tout, sur tout le monde. Personne n\'a écouté. »'],
+    };
+}
+
+/** Une réponse pour l'objet n° $n. Pas de pénalité : la mission est un bonus. */
+function robot_decoder(int $n, string $reponse): bool
+{
+    $e = robot_etat();
+    if ($n < 0 || $n >= count($e['trouves']) || in_array($n, $e['lus'], true) || !in_array(game_phase(), ['jeu', 'alarme'], true)) return false;
+    if (strtoupper(trim(strtr($reponse, ['é' => 'E', 'É' => 'E']))) !== robot_message($e['codes'], $n)['reponse']) return false;
+    $e['lus'][] = $n;
+    state_set('robot', json_encode($e));
+    state_set('indices_offerts', (int) state_get('indices_offerts', '0') + 1);
+    event_add('robot', 'message décodé : ' . ROBOT_OBJETS[$n]);
+    return true;
+}
+
 /** Position du robot et objets de la partie (tirés au sort au premier appel). */
 function robot_etat(): array
 {
     $e = json_decode(state_get('robot', ''), true);
-    if ($e) return $e;
+    if (isset($e['codes'])) return $e;
     $cachettes = robot_cachettes();
     if (getenv('LERNA_CODES') !== 'fixes') shuffle($cachettes);   // les tests gardent toujours les mêmes
     [$x, $y] = robot_depart();
-    $e = ['x' => $x, 'y' => $y, 'objets' => array_slice($cachettes, 0, count(ROBOT_OBJETS)), 'trouves' => [], 'seq' => 0, 'evt' => ''];
+    $e = ['x' => $x, 'y' => $y, 'objets' => array_slice($cachettes, 0, count(ROBOT_OBJETS)), 'trouves' => [], 'lus' => [], 'codes' => robot_codes(), 'seq' => 0, 'evt' => ''];
     state_set('robot', json_encode($e));
     return $e;
 }
@@ -111,7 +151,6 @@ function robot_deplacer(string $sens): string
             if ($o !== [$x, $y] || in_array($i, $e['trouves'], true)) continue;
             $e['trouves'][] = $i;
             $resultat = 'trouve';
-            state_set('indices_offerts', (int) state_get('indices_offerts', '0') + 1);
             event_add('robot', 'objet retrouvé : ' . ROBOT_OBJETS[count($e['trouves']) - 1]);
         }
     }
@@ -137,7 +176,11 @@ function robot_vue(): array
     $raison = robot_indisponible();
     $e = robot_etat();
     $trouves = [];
-    for ($n = 0; $n < count($e['trouves']); $n++) $trouves[] = ROBOT_OBJETS[$n];
+    for ($n = 0; $n < count($e['trouves']); $n++) {
+        $m = robot_message($e['codes'], $n);
+        $lu = in_array($n, $e['lus'], true);
+        $trouves[] = ['nom' => ROBOT_OBJETS[$n], 'lu' => $lu] + ($lu ? ['reponse' => $m['reponse'], 'recit' => $m['recit']] : ['consigne' => $m['consigne'], 'code' => $m['code'], 'aide' => $m['aide']]);
+    }
     $vue = ['dispo' => $raison === null, 'raison' => $raison, 'trouves' => $trouves, 'total' => count(ROBOT_OBJETS),
             'indices_offerts' => (int) state_get('indices_offerts', '0'),
             'largeur' => strlen(ROBOT_PLAN[0]), 'hauteur' => count(ROBOT_PLAN), 'x' => $e['x'], 'y' => $e['y'], 'vues' => [], 'signal' => 0];

@@ -2,7 +2,7 @@
    Les 4 boutons serveurs de la baie, ou les flèches du clavier, dirigent le robot. Le serveur garde le plan.
    Application du bureau. Utilise les outils de app.js (el, action, toast, creerFenetre, zMax...). */
 
-let robotBoucleActive = false, robotPresent = false, robotTrouves = null;
+let robotBoucleActive = false, robotPresent = false, robotTrouves = null, robotVersion = null, robotListe = '';
 const ROBOT_PIXELS = 34;
 const ROBOT_TOUCHES = { ArrowUp: 'haut', ArrowDown: 'bas', ArrowLeft: 'gauche', ArrowRight: 'droite' };
 
@@ -11,11 +11,11 @@ function construireRobot(geo) {
   corps.innerHTML = `<div class="robot-carte"><canvas id="robot-canvas" width="578" height="374"></canvas><div id="robot-raison" hidden></div></div>
     <div class="robot-cote">
       <div class="robot-titre">Signal</div><div id="robot-signal">${'<i></i>'.repeat(10)}</div>
-      <div class="robot-titre">Retrouvé <span id="robot-compte">0/3</span></div><ul id="robot-trouves"></ul>
+      <div class="robot-titre">Retrouvé <span id="robot-compte">0/3</span></div><div id="robot-trouves"></div>
       <div id="robot-offerts"></div>
-      <div class="robot-titre">Boutons de la baie</div>
+      <div id="robot-aide"><div class="robot-titre">Boutons de la baie</div>
       <table><tr><td>1</td><td>haut</td></tr><tr><td>2</td><td>bas</td></tr><tr><td>3</td><td>gauche</td></tr><tr><td>4</td><td>droite</td></tr></table>
-      <p>Un joueur par bouton. Un autre guide avec le plan papier des gaines. Au clavier : les flèches.</p>
+      <p>Un joueur par bouton. Un autre guide avec le plan papier des gaines. Au clavier : les flèches.</p></div>
     </div>`;
   const f = creerFenetre('robot', 'Robot des gaines', geo, corps);
   f.auOuvrir = () => { document.activeElement?.blur(); if (!robotBoucleActive) robotBoucle(f); };
@@ -34,7 +34,7 @@ async function robotBoucle(f) {
   while (f.ouverte) {
     if (!f.reduite) {
       robotPresent = true;
-      try { robotAfficher(await action('robot')); } catch (e) { /* serveur momentanément injoignable */ }
+      try { robotAfficher(await action('robot', { v: robotVersion })); } catch (e) { /* serveur momentanément injoignable */ }
     } else robotQuitter();
     await new Promise(r => setTimeout(r, 200));
   }
@@ -49,16 +49,43 @@ function robotQuitter() {
 }
 
 function robotAfficher(d) {
-  if (!d || !d.vues) return;
+  if (!d || !d.vues) return;   // rien de neuf
+  robotVersion = d.v;
   $('robot-raison').hidden = d.dispo;
   $('robot-raison').textContent = d.raison || '';
   $('robot-signal').querySelectorAll('i').forEach((i, n) => i.classList.toggle('on', n < d.signal));
   $('robot-compte').textContent = d.trouves.length + '/' + d.total;
-  $('robot-trouves').replaceChildren(...d.trouves.map(t => el('li', '', t)));
+  $('robot-aide').hidden = d.trouves.length === d.total;
+  robotMessages(d.trouves);
   $('robot-offerts').textContent = d.indices_offerts ? 'Indices gratuits : ' + d.indices_offerts : '';
-  if (robotTrouves !== null && d.trouves.length > robotTrouves) toast('Le robot a trouvé ' + d.trouves[d.trouves.length - 1], 'Un indice gratuit vous attend (bouton Indice).', 'ok');
+  if (robotTrouves !== null && d.trouves.length > robotTrouves) toast('Le robot a trouvé ' + d.trouves[d.trouves.length - 1].nom, 'Un message codé est dessus. Décodez-le pour gagner un indice gratuit.', 'ok');
   robotTrouves = d.trouves.length;
   robotDessiner(d);
+}
+
+/** Les objets retrouvés : un message à décoder, puis ce qu'il apprend. Redessiné seulement quand la liste change, pour ne pas effacer la saisie. */
+function robotMessages(trouves) {
+  const cle = JSON.stringify(trouves);
+  if (cle === robotListe) return;
+  robotListe = cle;
+  $('robot-trouves').replaceChildren(...trouves.map((t, n) => {
+    const bloc = el('div', 'robot-objet');
+    bloc.append(el('b', '', t.nom));
+    if (t.lu) { bloc.append(el('code', '', t.reponse), el('span', '', t.recit)); return bloc; }
+    const f = el('form'), champ = el('input'), ok = el('button', '', 'OK'), retour = el('span', 'robot-retour');
+    champ.type = 'text'; champ.maxLength = 12; champ.placeholder = 'Réponse'; ok.type = 'submit';
+    f.append(champ, ok);
+    f.onsubmit = async e => {
+      e.preventDefault();
+      try {
+        const r = await action('robot', { objet: n, reponse: champ.value });
+        if (r.juste) { toast('Message décodé', 'Vous gagnez un indice gratuit (bouton Indice).', 'ok'); robotAfficher(r); }
+        else retour.textContent = 'Ce n\'est pas ça. Aucune pénalité, réessayez.';
+      } catch (err) { retour.textContent = 'Serveur injoignable, réessayez.'; }
+    };
+    bloc.append(el('span', '', t.consigne), el('code', '', t.code), el('small', '', t.aide), f, retour);
+    return bloc;
+  }));
 }
 
 function robotDessiner(d) {

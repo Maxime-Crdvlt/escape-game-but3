@@ -152,7 +152,11 @@ if (isset($in['action'])) {
             if (!empty($in['quitter'])) { robot_quitter(); echo json_encode(['ok' => true]); break; }
             robot_present();
             if (isset($in['sens'])) robot_deplacer((string) $in['sens']);
-            echo json_encode(robot_vue(), JSON_UNESCAPED_UNICODE);
+            $extra = isset($in['objet']) ? ['juste' => robot_decoder((int) $in['objet'], (string) ($in['reponse'] ?? ''))] : [];
+            /* La page demande 5 fois par seconde : si rien n'a bougé, la réponse tient en quelques octets. */
+            $vue = robot_vue();
+            $v = substr(md5(json_encode($vue)), 0, 10);
+            echo json_encode(!$extra && ($in['v'] ?? '') === $v ? ['inchange' => true] : $vue + ['v' => $v] + $extra, JSON_UNESCAPED_UNICODE);
             break;
 
         case 'baie':   // l'application Baie serveurs

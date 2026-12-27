@@ -348,7 +348,18 @@ foreach (robot_etat()['objets'] as $objet) {
     foreach (robot_chemin([$e['x'], $e['y']], $objet) as $sens) robot_deplacer($sens);
 }
 check('les 3 objets peuvent être retrouvés', count(robot_vue()['trouves']) === 3 && robot_signal(robot_etat()) === 0, json_encode(robot_etat()));
-check('3 indices offerts', (int) state_get('indices_offerts', '0') === 3);
+check('retrouver un objet ne suffit pas : il faut le décoder', state_get('indices_offerts') === null);
+$t = robot_vue()['trouves'];
+check('messages en binaire, hexadécimal et César, sans la réponse', array_column($t, 'code') === ['00101010', '52 45 4C 41 49 53', 'YHULWH'] && !isset($t[0]['reponse']) && !isset($t[0]['recit']), json_encode($t));
+check('une mauvaise réponse est refusée sans pénalité', !robot_decoder(0, '43') && !robot_decoder(9, '42') && (int) state_get('penalty', '0') === $penalite);
+check('chaque message décodé offre un indice', robot_decoder(0, ' 42 ') && robot_decoder(1, 'relais') && robot_decoder(2, 'Vérité') && (int) state_get('indices_offerts', '0') === 3);
+check('un message ne rapporte qu\'une fois', !robot_decoder(0, '42') && (int) state_get('indices_offerts', '0') === 3);
+check('la suite de l\'histoire apparaît une fois décodé', robot_vue()['trouves'][2]['recit'] !== '' && robot_vue()['trouves'][2]['reponse'] === 'VERITE');
+putenv('LERNA_CODES');
+$justes = 0;
+for ($i = 0; $i < 50; $i++) { $c = robot_codes(); if (strlen(robot_message($c, 0)['code']) === 8 && bindec(robot_message($c, 0)['code']) === $c[0] && hex2bin(str_replace(' ', '', robot_message($c, 1)['code'])) === $c[1] && preg_match('/^[A-Z]+$/', robot_message($c, 2)['code'])) $justes++; }
+putenv('LERNA_CODES=fixes');
+check('les messages tirés au sort se décodent toujours', $justes === 50, (string) $justes);
 check('plus rien à chercher', robot_deplacer('haut') === 'fini');
 $h = game_hint();
 check('un indice offert ne coûte rien', $h['offert'] === true && (int) state_get('penalty', '0') === $penalite && (int) state_get('indices_offerts', '0') === 2, json_encode($h));
@@ -359,6 +370,42 @@ game_unlock(S_PIVOT);
 check('pendant le redémarrage, les boutons vont à la baie', robot_indisponible() !== null && !str_starts_with(game_button('serveur1'), 'robot'));
 game_reset('test');
 check('la nouvelle partie remet le robot à zéro', state_get('robot') === null && state_get('indices_offerts') === null);
+
+/* ---- Épilogue : le choix de l'équipe ---- */
+db()->exec('DELETE FROM parties');
+game_reset('test');
+game_login(); state_set('start', time() - 600); game_set_step(S_SCRIPT);
+check('pas de vote avant la victoire', !epilogue_ouvert() && epilogue_appui('effacer') === 'refuse');
+game_victory('test');
+check('le vote attend la fin des vidéos', game_video_due() !== null && !epilogue_ouvert());
+while (($id = game_video_due()) !== null) game_video_fin($id);
+check('le vote s\'ouvre ensuite', epilogue_ouvert() && !isset(epilogue_vue()['suite']));
+check('un choix inconnu est refusé', epilogue_appui('rien') === 'refuse');
+check('premier appui sur le bouton 2 : on vise', game_button('serveur2') === 'choix : vise' && epilogue_vue()['vise'] === 'effacer');
+check('un double appui involontaire ne confirme pas', game_button('serveur2') === 'choix : vise' && state_get('choix_final') === null);
+check('changer d\'avis est possible', game_button('serveur3') === 'choix : vise' && epilogue_vue()['vise'] === 'controle');
+state_set('choix_vise', json_encode(['id' => 'controle', 't' => microtime(true) - EPILOGUE_CONFIRMER - 1]));
+check('un appui trop ancien est oublié', epilogue_vue()['vise'] === null && game_button('serveur3') === 'choix : vise');
+state_set('choix_vise', json_encode(['id' => 'controle', 't' => microtime(true) - 2]));
+check('second appui : la décision est prise', game_button('serveur3') === 'choix : choisi' && epilogue_vue()['choix'] === 'controle' && epilogue_vue()['suite'] !== '');
+check('elle est définitive et gardée dans l\'historique', game_button('serveur1') === 'ignore' && game_historique(1)[0]['choix'] === 'controle' && epilogue_repartition() === ['relancer' => 0, 'effacer' => 0, 'controle' => 1, 'presse' => 0], json_encode(epilogue_repartition()));
+check('chaque choix a un pour, un contre, une suite et un repère', count(array_filter(choix_final(), fn($c) => count(array_filter($c)) === 5)) === 4);
+game_reset('test');
+check('la nouvelle partie oublie le vote', state_get('choix_final') === null && epilogue_repartition()['controle'] === 1);
+
+/* ---- Où les équipes bloquent ---- */
+db()->exec('DELETE FROM parties');
+$ajout = db()->prepare("INSERT INTO parties (debut, fin, issue, duree, jauge, indices, erreurs, penalites, rab, objectif, etapes, indices_detail, mode) VALUES (1, 2, ?, 900, 40, 2, 0, 0, 0, ?, ?, ?, ?)");
+$ajout->execute(['victoire', 10, '{"1":0,"2":100,"3":200,"4":200,"5":500}', '{"2":1}', 'normal']);
+$ajout->execute(['defaite', 3, '{"1":0,"2":200,"3":600}', '{"2":2,"3":1}', 'expert']);
+$ajout->execute(['victoire', 10, '{"1":0,"2":9,"3":10}', '{}', 'court']);
+$a = game_analyse();
+check('analyse : la formule Découverte est mise de côté', $a['parties'] === 2);
+check('temps médian par objectif', $a['lignes'][1]['mediane'] === 150 && $a['lignes'][2]['mediane'] === 250 && $a['lignes'][2]['mesures'] === 2, json_encode($a['lignes']));
+check('un objectif sauté par le Game Master n\'est pas compté', $a['lignes'][3]['mediane'] === null && $a['lignes'][4]['mediane'] === 300);
+check('indices par partie et arrêts', $a['lignes'][2]['indices'] === 1.5 && $a['lignes'][3]['arrets'] === 1 && $a['lignes'][0]['mediane'] === null);
+check('les durées prévues font 30 minutes', array_sum(DUREES_PREVUES) === 30 && count(DUREES_PREVUES) === count(objectifs()));
+db()->exec('DELETE FROM parties');
 
 /* ---- Journal ---- */
 check('journal rempli', count(events_last(100)) > 10);

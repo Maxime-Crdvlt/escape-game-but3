@@ -228,6 +228,20 @@ check('le résumé de l\'historique est cohérent', $h['resume']['parties'] >= 1
 $csv = (string) file_get_contents("$racine/gm.php?export=csv", false, stream_context_create(['http' => ['header' => "X-GM-Pin: $pin\r\n"]]));
 check('l\'export CSV contient la partie', str_contains($csv, 'victoire') && str_contains($csv, 'duree_s'));
 
+echo "\n-- Épilogue --\n";
+$r = call('__state');
+check('le vote attend la fin des vidéos', $r['epilogue']['ouvert'] === false && $r['video'] !== null, json_encode($r['epilogue'] ?? $r));
+for ($i = 0; $i < 9 && $r['video']; $i++) $r = act('video_fin', ['id' => $r['video']['id']]);
+check('le vote s\'ouvre avec 4 choix', $r['epilogue']['ouvert'] === true && count($r['epilogue']['options']) === 4 && !isset($r['epilogue']['suite']), json_encode($r['epilogue']));
+gm('bouton', ['nom' => 'serveur3']);
+$r = call('__state');
+check('un appui sur le bouton 3 vise le troisième choix', $r['epilogue']['vise'] === $r['epilogue']['options'][2]['id'] && $r['epilogue']['choix'] === null, json_encode($r['epilogue']));
+usleep(800000);
+$r = act('choix', ['id' => $r['epilogue']['vise']]);
+check('le second appui confirme et raconte la suite', ($r['resultat'] ?? '') === 'choisi' && $r['epilogue']['suite'] !== '' && array_sum($r['epilogue']['repartition']) >= 1, json_encode($r['epilogue'] ?? $r));
+$h = lire("$racine/gm.php?historique=1");
+check('le Game Master voit la décision et l\'analyse', $h['parties'][0]['choix'] === 'controle' && count($h['analyse']['lignes']) === 10 && count($h['choix']) === 4, json_encode($h['choix'] ?? null));
+
 echo "\n-- Débrief, avis et messages --\n";
 $r = call('__state');
 check('débrief : les 10 leçons après une victoire', count($r['lecons'] ?? []) === 10 && $r['lecons'][5]['texte'] !== '', json_encode($r['lecons'] ?? null));
@@ -327,6 +341,14 @@ check('le bouton 4 de la baie le fait avancer aussi', act('robot')['x'] === 3);
 $r = act('robot', ['quitter' => true]);
 gm('bouton', ['nom' => 'serveur3']);
 check('fenêtre fermée : les boutons ne le bougent plus', act('robot')['x'] === 3);
+$r = act('robot');
+check('rien n\'a bougé : réponse de quelques octets', act('robot', ['v' => $r['v']]) === ['inchange' => true]);
+$r = act('robot', ['objet' => 0, 'reponse' => '42']);
+check('on ne décode pas un objet pas encore retrouvé', $r['juste'] === false && $r['indices_offerts'] === 0, json_encode($r));
+gm('options', ['calme' => true]);
+check('le réglage sans clignotement se change pendant une partie', act('etat')['calme'] === true);
+gm('options', ['calme' => false]);
+check('la fiche Game Master ne contient aucune réponse', ($fiche = (string) @file_get_contents("$racine/fiche.html")) !== '' && !preg_match('/max2018|4117|0712|5002|4444/i', $fiche));
 $plan = @file_get_contents("$racine/plan.php");
 check('le plan à imprimer s\'affiche', $plan !== false && str_contains($plan, 'DÉPART') && substr_count($plan, 'class="m"') > 50);
 act('robot', ['quitter' => true]);
